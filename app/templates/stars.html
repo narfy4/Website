@@ -1,18 +1,18 @@
 {% extends 'template.html' %}
 
 {% block title %}
-Astronomy Image Identification
+    Astronomy Image Identification
 {% endblock %}
 
 {% block css %}
-<link rel="stylesheet" type="text/css" href="{{ url_for('static', filename='css/stars-style.css') }}">
+    <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename='css/stars-style.css') }}">
 {% endblock %}
 
 {% block navLinks %}
-<a class="nav-item nav-link" href="{{ url_for('f1Page') }}">F1 DB</a>
-<a class="nav-item nav-link active" href="{{ url_for('starsPage') }}">Astronomy</a>
-<a class="nav-item nav-link" href="{{ url_for('registerPage') }}">Register</a>
-<a class="nav-item nav-link" href="{{ url_for('loginPage') }}">Login</a>
+    <a class="nav-item nav-link" href="{{ url_for('f1Page') }}">F1 DB</a>
+    <a class="nav-item nav-link active" href="{{ url_for('starsPage') }}">Stars DB</a>
+    <a class="nav-item nav-link" href="{{ url_for('registerPage') }}">Register</a>
+    <a class="nav-item nav-link" href="{{ url_for('loginPage') }}">Login</a>
 {% endblock %}
 
 {% block content %}
@@ -20,8 +20,20 @@ Astronomy Image Identification
         <div class="card-header">
             <div class="row table-header">
 
-                <div class="col-md-7 col-sm-7">
+                <div class="col-md-4 col-sm-4">
                     <h1>{{ table_name }}</h1>
+                </div>
+
+                <div class="col-md-3 col-sm-3">
+                    {% if current_user.is_authenticated %}
+                        <a href="/upload-star-image" class="btn btn-primary">
+                            Upload Image
+                        </a>
+                    {% else %}
+                        <a href="/login?next=/upload-star-image" class="btn btn-primary">
+                            Upload Image
+                        </a>
+                    {% endif %}
                 </div>
 
                 <div class="col-md-3 col-sm-3">
@@ -260,14 +272,26 @@ Astronomy Image Identification
                                 {% if imnurd %}
                                     <tr>
                                         {% for column in all_columns %}
-                                            <td>{{ record|attr(column) }}</td>
+                                            <td>
+                                                {% if selected_table == 'star' and column == 'name' and record.name %}
+                                                    <a href="{{ url_for('starDetailPage', star_id=record.star_id) }}">{{ record.name }}</a>
+                                                {% else %}
+                                                    {{ record|attr(column) }}
+                                                {% endif %}
+                                            </td>
                                         {% endfor %}
                                     </tr>
 
                                 {% else %}
                                     <tr>
                                         {% for column in display_columns %}
-                                            <td>{{ record|attr(column) }}</td>
+                                            <td>
+                                                {% if selected_table == 'star' and column == 'name' and record.name %}
+                                                    <a href="{{ url_for('starDetailPage', star_id=record.star_id) }}">{{ record.name }}</a>
+                                                {% else %}
+                                                    {{ record|attr(column) }}
+                                                {% endif %}
+                                            </td>
                                         {% endfor %}
                                     </tr>
 

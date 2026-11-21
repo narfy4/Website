@@ -1,0 +1,94 @@
+{% extends 'template.html' %}
+
+{% block title %}
+    {{ star.name or 'Star Details' }}
+{% endblock %}
+
+{% block css %}
+    <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename='css/stars-style.css') }}">
+{% endblock %}
+
+{% block navLinks %}
+    <a class="nav-item nav-link" href="{{ url_for('f1Page') }}">F1 DB</a>
+    <a class="nav-item nav-link active" href="{{ url_for('starsPage') }}">Stars DB</a>
+    <a class="nav-item nav-link" href="{{ url_for('registerPage') }}">Register</a>
+    <a class="nav-item nav-link" href="{{ url_for('loginPage') }}">Login</a>
+{% endblock %}
+
+{% block content %}
+    <div class="container mt-4">
+
+        <a href="{{ url_for('starsPage') }}" class="btn btn-secondary mb-3">
+            Back to Astronomy Database
+        </a>
+
+        <h1>{{ star.name or 'Unnamed Star' }}</h1>
+
+        {% if image %}
+
+            <div class="my-4">
+                <img
+                    src="{{ url_for('starImage', filename=image.file_path.split('/')[-1]) }}"
+                    alt="DSS image of {{ star.name }}"
+                    class="img-fluid"
+                    style="max-width: 600px;"
+                >
+                <p class="text-muted mt-2">
+                    Digitized Sky Survey image
+                </p>
+            </div>
+
+        {% else %}
+
+            <p>No reference image is available for this star.</p>
+
+        {% endif %}
+
+        <h2>Star Information</h2>
+
+        <table class="table table-striped">
+
+            <tbody>
+
+                <tr>
+                    <th>HYG ID</th>
+                    <td>{{ star.hyg_id }}</td>
+                </tr>
+                <tr>
+                    <th>Right Ascension</th>
+                    <td>{{ star.right_ascension }}</td>
+                </tr>
+                <tr>
+                    <th>Declination</th>
+                    <td>{{ star.declination }}</td>
+                </tr>
+                <tr>
+                    <th>Apparent Magnitude</th>
+                    <td>{{ star.apparent_magnitude }}</td>
+                </tr>
+                <tr>
+                    <th>Absolute Magnitude</th>
+                    <td>{{ star.absolute_magnitude }}</td>
+                </tr>
+                <tr>
+                    <th>Distance</th>
+                    <td>{{ star.distance }}</td>
+                </tr>
+                <tr>
+                    <th>Temperature</th>
+                    <td>{{ star.temperature }}</td>
+                </tr>
+                <tr>
+                    <th>Spectral Class</th>
+                    <td>{{ star.class_code }}</td>
+                </tr>
+                <tr>
+                    <th>Constellation</th>
+                    <td>{{ star.constellation_abbreviation }}</td>
+                </tr>
+
+            </tbody>
+
+        </table>
+    </div>
+{% endblock %}

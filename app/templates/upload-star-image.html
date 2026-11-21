@@ -1,0 +1,158 @@
+{% extends 'template.html' %}
+
+{% block title %}
+    Upload Star Image
+{% endblock %}
+
+{% block css %}
+    <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename='css/stars-style.css') }}">
+{% endblock %}
+
+{% block navLinks %}
+    <a class="nav-item nav-link" href="{{ url_for('f1Page') }}">F1 DB</a>
+    <a class="nav-item nav-link" href="{{ url_for('starsPage') }}">Stars DB</a>
+    <a class="nav-item nav-link" href="{{ url_for('registerPage') }}">Register</a>
+    <a class="nav-item nav-link" href="{{ url_for('loginPage') }}">Login</a>
+{% endblock %}
+
+{% block content %}
+    <div class="container mt-4 mb-5">
+
+        <div class="mb-4">
+            <a href="{{ url_for('starsPage') }}" class="btn btn-outline-secondary">
+                &larr; Back to Astronomy Database
+            </a>
+        </div>
+
+        <div class="mb-4">
+            <h1>Upload Star Image</h1>
+            <p class="text-muted">
+                Contribute an astronomical image to the reference collection.
+                Select an existing star and provide information about your image.
+            </p>
+        </div>
+
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+
+                <form id="starImageForm">
+
+                    <h4 class="mb-3">1. Select a Star</h4>
+
+                    <div class="form-group mb-4">
+                        <label for="starSearch">Search the Star Catalog</label>
+                        <input
+                            type="text"
+                            class="form-control"
+                            id="starSearch"
+                            placeholder="Search by star name or HYG ID"
+                        >
+                        <small class="form-text text-muted">
+                            Search for an existing star in the astronomy database.
+                        </small>
+
+                        <label for="starSelection" class="mt-3">Selected Star</label>
+                        <select class="form-control" id="starSelection" required>
+                            <option value="">Search and select a star...</option>
+                        </select>
+                    </div>
+
+                    <hr>
+
+                    <h4 class="mb-3">2. Choose an Image</h4>
+
+                    <div class="form-group mb-4">
+                        <label for="starImage">Astronomical Image</label>
+                        <input
+                            type="file"
+                            class="form-control-file"
+                            id="starImage"
+                            accept="image/*"
+                            required
+                        >
+                        <small class="form-text text-muted">
+                            Supported formats will be determined during upload validation.
+                        </small>
+                    </div>
+
+                    <div id="imagePreviewContainer" class="mb-4" style="display: none;">
+                        <h5>Image Preview</h5>
+                        <img
+                            id="imagePreview"
+                            src=""
+                            alt="Selected astronomical image preview"
+                            class="img-fluid rounded border"
+                            style="max-height: 400px;"
+                        >
+                    </div>
+
+                    <hr>
+
+                    <h4 class="mb-3">3. Image Information</h4>
+
+                    <div class="form-group mb-3">
+                        <label for="fieldOfView">Field of View (degrees)</label>
+                        <input
+                            type="number"
+                            class="form-control"
+                            id="fieldOfView"
+                            min="0"
+                            step="any"
+                            placeholder="Example: 0.1"
+                        >
+                        <small class="form-text text-muted">
+                            Approximate angular width of the image, if known.
+                        </small>
+                    </div>
+
+                    <div class="form-group mb-4">
+                        <label for="imageDescription">Description (Optional)</label>
+                        <textarea
+                            class="form-control"
+                            id="imageDescription"
+                            rows="3"
+                            placeholder="Describe the image or its source..."
+                        ></textarea>
+                    </div>
+
+                    <hr>
+
+                    <div class="d-flex justify-content-between align-items-center flex-wrap">
+                        <a href="{{ url_for('starsPage') }}" class="btn btn-secondary">
+                            Cancel
+                        </a>
+
+                        <button type="button" class="btn btn-primary" disabled>
+                            Submit Image
+                        </button>
+                    </div>
+
+                    <small class="form-text text-muted mt-3">
+                        Image submission will be enabled when the upload backend is implemented.
+                    </small>
+
+                </form>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        const imageInput = document.getElementById('starImage');
+        const preview = document.getElementById('imagePreview');
+        const previewContainer = document.getElementById('imagePreviewContainer');
+
+        imageInput.addEventListener('change', function () {
+            const file = this.files[0];
+
+            if (file && file.type.startsWith('image/')) {
+                preview.src = URL.createObjectURL(file);
+                previewContainer.style.display = 'block';
+            } else {
+                preview.src = '';
+                previewContainer.style.display = 'none';
+            }
+        });
+    </script>
+
+{% endblock %}

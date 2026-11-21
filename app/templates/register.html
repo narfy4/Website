@@ -12,30 +12,30 @@ New User Registration
 {% endblock %}
 
 {% block content%}
-<div class="container">
-    <form method="POST" class="form-register">
-        {{ form.hidden_tag() }} 
-        <h1 class="h3 mb-3 font-weight-normal">Account Registration</h1>
+    <div class="container">
+        <form method="POST" class="form-register">
+            {{ form.hidden_tag() }} 
+            <h1 class="h3 mb-3 font-weight-normal">Account Registration</h1>
 
-        {{ form.username.label() }}
-        {{ form.username(class="form-control", placeholder='Username') }}
+            {{ form.username.label() }}
+            {{ form.username(class="form-control", placeholder='Username') }}
 
-        {{ form.email_address.label() }}
-        {{ form.email_address(class="form-control", placeholder='Email Address') }}
+            {{ form.email_address.label() }}
+            {{ form.email_address(class="form-control", placeholder='Email Address') }}
 
-        {{ form.password1.label() }}
-        {{ form.password1(class="form-control", placeholder='Password') }}
+            {{ form.password1.label() }}
+            {{ form.password1(class="form-control", placeholder='Password') }}
 
-        {{ form.password2.label() }}
-        {{ form.password2(class="form-control", placeholder='Confirm Password') }}
+            {{ form.password2.label() }}
+            {{ form.password2(class="form-control", placeholder='Confirm Password') }}
 
-        <div class="checkbox mb-3">
-            <h6>Already have an account?</h6>
-            <button type="button" class="btn btn-secondary">
-                <a href="{{ url_for('loginPage') }}">Sign In</a>
-            </button>
-        </div>
-        {{ form.submit(class='btn btn-lg btn-primary btn-block') }}
-    </form>
-</div>
+            <div class="checkbox mb-3">
+                <h6>Already have an account?</h6>
+                <button type="button" class="btn btn-secondary">
+                    <a href="{{ url_for('loginPage') }}">Sign In</a>
+                </button>
+            </div>
+            {{ form.submit(class='btn btn-lg btn-primary btn-block') }}
+        </form>
+    </div>
 {% endblock %}

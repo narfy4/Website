@@ -1,55 +1,38 @@
 {% extends 'template.html' %}
 
 {% block title %}
-Market
+    User List
 {% endblock %}
 
 {% block navLinks %}
-<li class="nav-item">
-    <a class="nav-link" href="{{ url_for('index') }}">Home</a>
-</li>
-<li class="nav-item">
-    <a class="nav-link" href="{{ url_for('f1Page') }}">F1</a>
-</li>
-<li class="nav-item">
-    <a class="nav-link" href="{{ url_for('starsPage') }}">Stars</a>
-</li>
-<li class="nav-item">
-    <a class="nav-link navbar-brand" href="{{ url_for('index') }}"><span>CTDB</span></a>
-</li>
-<li class="nav-item">
-    <a class="nav-link" href="{{ url_for('contactPage') }}">Contact</a>
-</li>
-<li class="nav-item">
-    <a class="nav-link" href="{{ url_for('registerPage') }}">Register</a>
-</li>
-<li class="nav-item">
-    <a class="nav-link " href="{{ url_for('loginPage') }}">Login</a>
-</li>
+    <a class="nav-item nav-link" href="{{ url_for('f1Page') }}">F1 DB</a>
+    <a class="nav-item nav-link" href="{{ url_for('starsPage') }}">Stars DB</a>
+    <a class="nav-item nav-link" href="{{ url_for('registerPage') }}">Register</a>
+    <a class="nav-item nav-link" href="{{ url_for('loginPage') }}">Login</a>
 {% endblock %}
 
 {% block content%}
-<h1>User List</h1>
-<table class="table table-hover">
-    <thead>
-        <tr>
-            <!-- Your Columns HERE -->
-            <th scope="col">ID</th>
-            <th scope="col">Username</th>
-            <th scope="col">Email Address</th>
-            <th scope="col">PWH</th>
-        </tr>
-    </thead>
-    <tbody>
-        <!-- Your rows inside the table HERE: -->
-        {% for user in users %}
-        <tr>
-            <td>{{ user.id }}</td>
-            <td>{{ user.username }}</td>
-            <td>{{ user.email_address }}</td>
-            <td>{{ user.password_hash }}</td>
-        </tr>
-        {% endfor %}        
-    </tbody>
-</table>
+    <h1>User List</h1>
+    <table class="table table-hover">
+        <thead>
+            <tr>
+                <!-- Your Columns HERE -->
+                <th scope="col">ID</th>
+                <th scope="col">Username</th>
+                <th scope="col">Email Address</th>
+                <th scope="col">PWH</th>
+            </tr>
+        </thead>
+        <tbody>
+            <!-- Your rows inside the table HERE: -->
+            {% for user in users %}
+            <tr>
+                <td>{{ user.id }}</td>
+                <td>{{ user.username }}</td>
+                <td>{{ user.email_address }}</td>
+                <td>{{ user.password_hash }}</td>
+            </tr>
+            {% endfor %}        
+        </tbody>
+    </table>
 {% endblock %}

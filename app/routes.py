@@ -1,11 +1,12 @@
 from app import app, db
-from flask import render_template, redirect, url_for, flash, request
+from flask import render_template, redirect, url_for, flash, request, send_from_directory
 from app.models import User
 from app.forms import RegisterForm, LoginForm
 from app.f1_queries import get_f1_records
 from app.stars_queries import get_stars_records
-from flask_login import login_user
+from flask_login import login_user, login_required
 from time import sleep
+from pathlib import Path
 
 @app.route('/test')
 def testPage():
@@ -38,9 +39,7 @@ def registerPage():
         #  success message
         flash(f'Successfully registered!', category='success')
 
-        # reroute to user page for inspection
-        # TEMPORARY: REMOVE/ALTER
-        return redirect(url_for('usersPage'))
+        return redirect(url_for('starsPage'))
 
     # registration error handling
     if form.errors != {}:
@@ -68,7 +67,7 @@ def loginPage():
             # log the user in, display success message, redirect
             login_user(attempted_user)
             flash(f'Successfully logged in as: {attempted_user.username}', category='success')
-            return redirect(url_for('usersPage'))
+            return redirect(url_for('starsPage'))
 
         # no user/password match found
         else:
@@ -491,6 +490,36 @@ def f1Page():
                            sort_direction2=sort_direction2,
                            imnurd=nerdmode
                         )
+
+@app.route('/upload-star-image')
+@login_required
+def uploadStarImagePage():
+    return render_template('upload-star-image.html')
+
+@app.route('/star-images/<path:filename>')
+def starImage(filename):
+    image_directory = Path(app.root_path).parent / 'datasets' / 'star_images'
+    return send_from_directory(image_directory, filename)
+
+@app.route('/stars/<int:star_id>')
+def starDetailPage(star_id):
+
+    from sqlalchemy.orm import Session
+    from app.databases import stars_engine, stars_tables
+
+    with Session(stars_engine) as session:
+        star = session.query(stars_tables.star).filter_by(star_id=star_id).first()
+
+        if star is None:
+            return 'Star not found', 404
+
+        image = session.query(stars_tables.image).filter_by(star_id=star_id).first()
+
+        return render_template(
+            'star-detail.html',
+            star=star,
+            image=image
+        )
 
 @app.route('/stars', methods=['GET', 'POST'])
 def starsPage():
