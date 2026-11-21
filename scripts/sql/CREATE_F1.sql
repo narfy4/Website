@@ -1,7 +1,5 @@
-
 -- =========================================================
 -- FORMULA 1 DATABASE: CREATE TABLES AND IMPORT CSV DATA
--- MySQL 8.0+
 -- =========================================================
 
 SET GLOBAL local_infile = 1;
@@ -212,7 +210,7 @@ CREATE TABLE IF NOT EXISTS Results (
 -- STATUS
 
 LOAD DATA LOCAL INFILE
-'E:/School/FA26/CS3743/Project/CS3743/CSV/status.csv'
+'../datasets/f1/status.csv'
 INTO TABLE Status
 FIELDS TERMINATED BY ','
 ENCLOSED BY '"'
@@ -223,7 +221,7 @@ IGNORE 1 ROWS
 -- CONSTRUCTORS
 
 LOAD DATA LOCAL INFILE
-'E:/School/FA26/CS3743/Project/CS3743/CSV/constructors.csv'
+'../datasets/f1/constructors.csv'
 INTO TABLE Constructors
 FIELDS TERMINATED BY ','
 ENCLOSED BY '"'
@@ -234,7 +232,7 @@ IGNORE 1 ROWS
 -- DRIVERS
 
 LOAD DATA LOCAL INFILE
-'E:/School/FA26/CS3743/Project/CS3743/CSV/drivers.csv'
+'../datasets/f1/drivers.csv'
 INTO TABLE Drivers
 FIELDS TERMINATED BY ','
 ENCLOSED BY '"'
@@ -249,7 +247,7 @@ dob = NULLIF(@dob, '');
 -- CIRCUITS
 
 LOAD DATA LOCAL INFILE
-'E:/School/FA26/CS3743/Project/CS3743/CSV/circuits.csv'
+'../datasets/f1/circuits.csv'
 INTO TABLE Circuits
 FIELDS TERMINATED BY ','
 ENCLOSED BY '"'
@@ -265,7 +263,7 @@ alt = NULLIF(@alt, '');
 -- SEASONS
 
 LOAD DATA LOCAL INFILE
-'E:/School/FA26/CS3743/Project/CS3743/CSV/seasons.csv'
+'../datasets/f1/seasons.csv'
 INTO TABLE Seasons
 FIELDS TERMINATED BY ','
 ENCLOSED BY '"'
@@ -276,7 +274,7 @@ IGNORE 1 ROWS
 -- RACES
 
 LOAD DATA LOCAL INFILE
-'E:/School/FA26/CS3743/Project/CS3743/CSV/races.csv'
+'../datasets/f1/races.csv'
 INTO TABLE Races
 FIELDS TERMINATED BY ','
 ENCLOSED BY '"'
@@ -307,7 +305,7 @@ sprint_time = NULLIF(@sprint_time, '');
 -- No extra ID column in this CSV.
 
 LOAD DATA LOCAL INFILE
-'E:/School/FA26/CS3743/Project/CS3743/CSV/pit_stops.csv'
+'../datasets/f1/pit_stops.csv'
 INTO TABLE PitStops
 FIELDS TERMINATED BY ','
 ENCLOSED BY '"'
@@ -319,7 +317,7 @@ IGNORE 1 ROWS
 -- No extra ID column in this CSV.
 
 LOAD DATA LOCAL INFILE
-'E:/School/FA26/CS3743/Project/CS3743/CSV/lap_times.csv'
+'../datasets/f1/lap_times.csv'
 INTO TABLE LapTimes
 FIELDS TERMINATED BY ','
 ENCLOSED BY '"'
@@ -331,7 +329,7 @@ IGNORE 1 ROWS
 -- Discard driverStandingsId.
 
 LOAD DATA LOCAL INFILE
-'E:/School/FA26/CS3743/Project/CS3743/CSV/driver_standings.csv'
+'../datasets/f1/driver_standings.csv'
 INTO TABLE DriverStandings
 FIELDS TERMINATED BY ','
 ENCLOSED BY '"'
@@ -344,7 +342,7 @@ IGNORE 1 ROWS
 -- Discard constructorStandingsId.
 
 LOAD DATA LOCAL INFILE
-'E:/School/FA26/CS3743/Project/CS3743/CSV/constructor_standings.csv'
+'../datasets/f1/constructor_standings.csv'
 INTO TABLE ConstructorStandings
 FIELDS TERMINATED BY ','
 ENCLOSED BY '"'
@@ -357,7 +355,7 @@ IGNORE 1 ROWS
 -- Discard constructorResultsId.
 
 LOAD DATA LOCAL INFILE
-'E:/School/FA26/CS3743/Project/CS3743/CSV/constructor_results.csv'
+'../datasets/f1/constructor_results.csv'
 INTO TABLE ConstructorResults
 FIELDS TERMINATED BY ','
 ENCLOSED BY '"'
@@ -369,7 +367,7 @@ IGNORE 1 ROWS
 -- Discard qualifyId.
 
 LOAD DATA LOCAL INFILE
-'E:/School/FA26/CS3743/Project/CS3743/CSV/qualifying.csv'
+'../datasets/f1/qualifying.csv'
 INTO TABLE Qualifying
 FIELDS TERMINATED BY ','
 ENCLOSED BY '"'
@@ -382,7 +380,7 @@ IGNORE 1 ROWS
 -- Discard resultId.
 
 LOAD DATA LOCAL INFILE
-'E:/School/FA26/CS3743/Project/CS3743/CSV/sprint_results.csv'
+'../datasets/f1/sprint_results.csv'
 INTO TABLE SprintResults
 FIELDS TERMINATED BY ','
 ENCLOSED BY '"'
@@ -397,7 +395,7 @@ IGNORE 1 ROWS
 -- Keep resultId because it is the primary key.
 
 LOAD DATA LOCAL INFILE
-'E:/School/FA26/CS3743/Project/CS3743/CSV/results.csv'
+'../datasets/f1/results.csv'
 INTO TABLE Results
 FIELDS TERMINATED BY ','
 ENCLOSED BY '"'
