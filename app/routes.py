@@ -1,0 +1,507 @@
+from app import app, db
+from flask import render_template, redirect, url_for, flash, request
+from app.models import User
+from app.forms import RegisterForm, LoginForm
+from app.f1_queries import get_f1_records
+from flask_login import login_user
+from time import sleep
+
+@app.route('/test')
+def testPage():
+    return render_template('test.html')
+
+@app.route('/')
+@app.route('/index')
+@app.route('/home')
+def index():
+    return render_template('index.html')
+
+@app.route('/register', methods=['GET', 'POST'])
+def registerPage():
+
+    # create resgistration form
+    form = RegisterForm()
+
+    # on form submission:
+    if form.validate_on_submit():
+
+        # new User record
+        user_to_create = User(username=form.username.data, 
+                              email_address=form.email_address.data, 
+                              password=form.password1.data)
+
+        # record insertion and db commit
+        db.session.add(user_to_create)
+        db.session.commit()
+
+        #  success message
+        flash(f'Successfully registered!', category='success')
+
+        # reroute to user page for inspection
+        # TEMPORARY: REMOVE/ALTER
+        return redirect(url_for('usersPage'))
+
+    # registration error handling
+    if form.errors != {}:
+        for err in form.errors.values():
+            flash(f'ERROR REGISTERING USER: {err}', category='danger')
+
+    # registration page displayed
+    return render_template('register.html', form=form)
+
+@app.route('/login', methods=['GET', 'POST'])
+def loginPage():
+
+    # create login form
+    form = LoginForm()
+
+    # on form submission:
+    if form.validate_on_submit():
+
+        # find first user object with mathcing username in db
+        attempted_user = User.query.filter_by(username=form.username.data).first()
+
+        # if we find one and the provided pasword's hash mathces our stored hash:
+        if attempted_user and attempted_user.check_password(attempted_password=form.password.data):
+
+            # log the user in, display success message, redirect
+            login_user(attempted_user)
+            flash(f'Successfully logged in as: {attempted_user.username}', category='success')
+            return redirect(url_for('usersPage'))
+
+        # no user/password match found
+        else:
+            flash(f'ERROR SIGNING IN USER: USERNAME/PASSWORD DO NOT MATCH', category='danger')
+
+    # login page displayed
+    return render_template('login.html', form=form)
+
+@app.route('/f1', methods=['GET'])
+def f1Page():
+
+    # column.name -> Beatufied Text
+    table_names = {
+    'circuits' : 'Circuits',
+    'constructorresults': 'Constructor Results',
+    'constructorstandings': 'Constructor Standings',
+    'constructors': 'Constructors',
+    'driverstandings': 'Driver Standings',
+    'drivers': 'Drivers',
+    'laptimes': 'Lap Times',
+    'pitstops': 'Pit Stops',
+    'qualifying': 'Qualifying',
+    'races': 'Races',
+    'results': 'Results',
+    'seasons': 'Seasons',
+    'status': 'Status',
+    'sprintresults': 'Sprint Results'
+    }
+
+    # Map for columns to display for each table
+    pretty_display_columns = {
+    'status': {
+        'status': 'Status'
+    },
+
+    'constructors': {
+        'name': 'Constructor',
+        'nationality': 'Nationality'
+    },
+
+    'drivers': {
+        'number': 'Number',
+        'code': 'Code',
+        'forename': 'First Name',
+        'surname': 'Last Name',
+        'dob': 'Date of Birth',
+        'nationality': 'Nationality'
+    },
+
+    'circuits': {
+        'name': 'Circuit',
+        'location': 'Location',
+        'country': 'Country'
+    },
+
+    'seasons': {
+        'year': 'Season'
+    },
+
+    'races': {
+        'year': 'Season',
+        'round': 'Round',
+        'name': 'Grand Prix',
+        'date': 'Date',
+        'time': 'Start Time'
+    },
+
+    'pitstops': {
+        'stop': 'Stop',
+        'lap': 'Lap',
+        'time': 'Time',
+        'duration': 'Duration'
+    },
+
+    'laptimes': {
+        'lap': 'Lap',
+        'position': 'Position',
+        'time': 'Lap Time'
+    },
+
+    'driverstandings': {
+        'position': 'Position',
+        'driverId': 'Driver ID',
+        'points': 'Points',
+        'wins': 'Wins'
+    },
+
+    'constructorstandings': {
+        'position': 'Position',
+        'constructorId': 'Constructor ID',
+        'points': 'Points',
+        'wins': 'Wins'
+    },
+
+    'constructorresults': {
+        'points': 'Points',
+        'status': 'Status'
+    },
+
+    'qualifying': {
+        'number': 'Number',
+        'position': 'Position',
+        'q1': 'Q1',
+        'q2': 'Q2',
+        'q3': 'Q3'
+    },
+
+    'sprintresults': {
+        'number': 'Number',
+        'grid': 'Starting Grid',
+        'position': 'Position',
+        'points': 'Points',
+        'laps': 'Laps',
+        'time': 'Race Time',
+        'fastestLapTime': 'Fastest Lap'
+    },
+
+    'results': {
+        'number': 'Number',
+        'grid': 'Starting Grid',
+        'position': 'Position',
+        'points': 'Points',
+        'laps': 'Laps',
+        'time': 'Race Time',
+        'fastestLapTime': 'Fastest Lap',
+        'rank': 'Fastest Lap Rank'
+    }
+}
+
+    pretty_all_columns = {
+    'status': {
+        'statusId': 'Status ID',
+        'status': 'Status'
+    },
+
+    'constructors': {
+        'constructorId': 'Constructor ID',
+        'constructorRef': 'Constructor Ref.',
+        'name': 'Constructor',
+        'nationality': 'Nationality',
+        'url': 'URL'
+    },
+
+    'drivers': {
+        'driverId': 'Driver ID',
+        'driverRef': 'Driver Ref.',
+        'number': 'Number',
+        'code': 'Code',
+        'forename': 'First Name',
+        'surname': 'Last Name',
+        'dob': 'Date of Birth',
+        'nationality': 'Nationality',
+        'url': 'URL'
+    },
+
+    'circuits': {
+        'circuitId': 'Circuit ID',
+        'circuitRef': 'Circuit Ref.',
+        'name': 'Circuit',
+        'location': 'Location',
+        'country': 'Country',
+        'lat': 'Latitude',
+        'lng': 'Longitude',
+        'alt': 'Altitude',
+        'url': 'URL'
+    },
+
+    'seasons': {
+        'year': 'Season',
+        'url': 'URL'
+    },
+
+    'races': {
+        'raceId': 'Race ID',
+        'year': 'Season',
+        'round': 'Round',
+        'circuitId': 'Circuit ID',
+        'name': 'Grand Prix',
+        'date': 'Date',
+        'time': 'Start Time',
+        'url': 'URL',
+        'fp1_date': 'FP1 Date',
+        'fp1_time': 'FP1 Time',
+        'fp2_date': 'FP2 Date',
+        'fp2_time': 'FP2 Time',
+        'fp3_date': 'FP3 Date',
+        'fp3_time': 'FP3 Time',
+        'quali_date': 'Qualifying Date',
+        'quali_time': 'Qualifying Time',
+        'sprint_date': 'Sprint Date',
+        'sprint_time': 'Sprint Time'
+    },
+
+    'pitstops': {
+        'raceId': 'Race ID',
+        'driverId': 'Driver ID',
+        'stop': 'Stop',
+        'lap': 'Lap',
+        'time': 'Time',
+        'duration': 'Duration',
+        'milliseconds': 'Milliseconds'
+    },
+
+    'laptimes': {
+        'raceId': 'Race ID',
+        'driverId': 'Driver ID',
+        'lap': 'Lap',
+        'position': 'Position',
+        'time': 'Lap Time',
+        'milliseconds': 'Milliseconds'
+    },
+
+    'driverstandings': {
+        'raceId': 'Race ID',
+        'driverId': 'Driver ID',
+        'points': 'Points',
+        'position': 'Position',
+        'positionText': 'Position STR',
+        'wins': 'Wins'
+    },
+
+    'constructorstandings': {
+        'raceId': 'Race ID',
+        'constructorId': 'Constructor ID', 
+        'points': 'Points',
+        'position': 'Position',
+        'positionText': 'Position STR',
+        'wins': 'Wins'
+    },
+
+    'constructorresults': {
+        'raceId': 'Race ID',
+        'constructorId': 'Constructor ID',
+        'points': 'Points',
+        'status': 'Status'
+    },
+
+    'qualifying': {
+        'raceId': 'Race ID',
+        'driverId': 'Driver ID',
+        'constructorId': 'Constructor ID',
+        'number': 'Number',
+        'position': 'Position',
+        'q1': 'Q1',
+        'q2': 'Q2',
+        'q3': 'Q3'
+    },
+
+    'sprintresults': {
+        'raceId': 'Race ID',
+        'driverId': 'Driver ID',
+        'constructorId': 'Constructor ID',
+        'number': 'Number',
+        'grid': 'Starting Grid',
+        'position': 'Position',
+        'positionText': 'Position STR',
+        'positionOrder': 'Position Order',
+        'points': 'Points',
+        'laps': 'Laps',
+        'time': 'Sprint Time',
+        'milliseconds': 'Milliseconds',
+        'fastestLap': 'Fastest Lap',
+        'fastestLapTime': 'Fastest Lap Time',
+        'fastestLapSpeed': 'Fastest Lap Speed',
+        'statusId': 'Status ID'
+    },
+
+    'results': {
+        'resultId': 'Result ID',
+        'raceId': 'Race ID',
+        'driverId': 'Driver ID',
+        'constructorId': 'Constructor ID',
+        'number': 'Number',
+        'grid': 'Starting Grid',
+        'position': 'Position',
+        'positionText': 'Position STR',
+        'positionOrder': 'Position Order',
+        'points': 'Points',
+        'laps': 'Laps',
+        'time': 'Race Time',
+        'milliseconds': 'Milliseconds',
+        'fastestLap': 'Fastest Lap',
+        'rank': 'Fastest Lap Rank',
+        'fastestLapTime': 'Fastest Lap Time',
+        'fastestLapSpeed': 'Fastest Lap Speed',
+        'statusId': 'Status ID'
+    }
+}
+    
+    from app.databases import f1_tables
+
+    # retrieve search/sort paramteres from GET if any
+    selected_table = request.args.get('table', 'drivers')
+    search_query = request.args.get('search_query', '')
+    sort_direction1 = request.args.get('sort_direction1', 'asc').lower()
+    sort_direction2 = request.args.get('sort_direction2', 'asc').lower()
+    nerdmode = request.args.get('imnurd', '0') == '1'
+    page = request.args.get('page', 1, type=int)
+    per_page = request.args.get('per_page', 25, type=int)
+
+    # input validation: safeguard against user potentailly altering URL
+    if selected_table not in table_names:
+        return f'Expected table_name {list(table_names.keys())}, got {selected_table}', 404
+
+    # selected table is valid as far as the function knows
+    table_name = table_names[selected_table]
+    model = getattr(f1_tables, selected_table, None)
+
+    # table potentially removed from DB
+    if model is None:
+        return 'Table not found', 404
+
+    # retrieve list of all columns in the selected table
+    display_columns = pretty_display_columns.get(selected_table, {
+                                                column.name: column.name
+                                                for column in model.__table__.columns
+                                                })
+    all_columns = pretty_all_columns.get(selected_table, {
+                                                    column.name: column.name
+                                                    for column in model.__table__.columns
+                                                    })
+
+    # extract selected table primary key
+    primary_keys = list(model.__table__.primary_key.columns)
+
+    if not primary_keys:
+        return 'Selected table does not have a primary key', 500
+
+    primary_key = primary_keys[0]
+
+    # search/sort parameters from GET if any; default to primary_key 
+    search_column = request.args.get('search_column', primary_key.name)
+    order_by1 = request.args.get('order_by1', primary_key.name)
+    order_by2 = request.args.get('order_by2', primary_key.name)
+
+    # input validation: safeguard against user potentailly altering URL
+    allowed_columns = all_columns if nerdmode else display_columns
+    default_column = next(iter(allowed_columns), primary_key.name)
+        
+    if search_column not in allowed_columns:
+        search_column = default_column
+
+    if order_by1 not in allowed_columns:
+            order_by1 = default_column
+
+    if order_by2 not in allowed_columns:
+        order_by2 = default_column
+
+    if sort_direction1 not in ('asc', 'desc'):
+        sort_direction1 = 'asc' 
+        
+    if sort_direction2 not in ('asc', 'desc'):
+        sort_direction2 = 'asc'
+    
+    if per_page not in (25, 50, 100):
+        per_page = 25
+
+    page = max(1, page)
+
+    # retrieve data to put to HTML
+    total_records, total_pages, page, records = get_f1_records(model=model, 
+                                                               search_query=search_query, 
+                                                               search_column=search_column, 
+                                                               order_by1=order_by1, 
+                                                               sort_direction1=sort_direction1,
+                                                               order_by2=order_by2, 
+                                                               sort_direction2=sort_direction2, 
+                                                               page=page, 
+                                                               per_page=per_page
+                                                               )
+
+    # INSPECTION PRINTS FOR DEVELOPMENT: REMOVE LATER
+    print('\n\n========= START DEBUG STATEMENTS IN f1Page() ========')
+
+
+    print('\n========= ALL FIELDS ========\n')
+
+    print(f'selected_table:   {selected_table}')
+    print(f'\nCOLUMN NAMES FOR {selected_table.upper()}:\n')
+    for k, v in all_columns.items():
+        print(f'{k.ljust(20, ".")} {v}')
+
+    print(f'\n{"search_query: ".ljust(25, ".")} "{search_query}"')
+    print(f'{"search_column: ".ljust(25, ".")} {search_column}')
+    print(f'{"order_by1: ".ljust(25, ".")} {order_by1}')
+    print(f'{"sort_direction1:".ljust(25, ".")} {sort_direction1}')
+    print(f'{"order_by2: ".ljust(25, ".")} {order_by2}')
+    print(f'{"sort_direction2: ".ljust(25, ".")} {sort_direction2}')
+    print(f'{"primary_key: ".ljust(25, ".")} {primary_key}\n')
+
+    print(f'{"display_columns.items(): ".ljust(25, ".")} {display_columns.items()}\n')
+
+    print(f'{"all_columns.items(): ".ljust(25, ".")} {all_columns.items()}\n')
+
+    print(f'{"page: ".ljust(25, ".")} {page}')
+    print(f'{"per_page: ".ljust(25, ".")} {per_page}')
+    print(f'{"total_pages: ".ljust(25, ".")} {total_pages}')
+    print(f'{"total_records: ".ljust(25, ".")} {total_records}')
+    print(f'{"Nerd Mode?: ".ljust(25, ".")} {nerdmode}')
+
+    print('\n========= END DEBUG STATEMENTS IN f1Page() ========\n')
+
+    # render HTML with given data
+    return render_template('f1.html',
+                           records=records,
+                           all_columns=all_columns,
+                           display_columns=display_columns,
+                           table_name=table_name,
+                           table_names=table_names,
+                           selected_table=selected_table,
+                           page=page,
+                           per_page=per_page,
+                           total_pages=total_pages, 
+                           total_records=total_records,
+                           search_query=search_query,
+                           search_column=search_column,
+                           order_by1=order_by1,
+                           sort_direction1=sort_direction1,
+                           order_by2=order_by2,
+                           sort_direction2=sort_direction2,
+                           imnurd=nerdmode
+                        )
+
+@app.route('/stars', methods=['GET', 'POST'])
+def starsPage():
+
+    
+
+    return render_template('stars.html')
+
+# TEMPORARY: REMOVE/ALTER
+@app.route('/users')
+def usersPage():
+
+    # show all users for data inspection
+    users = User.query.all()
+    return render_template('users.html', users=users)

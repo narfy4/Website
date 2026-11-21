@@ -1,0 +1,41 @@
+{% extends 'template.html' %}
+
+{% block title %}
+New User Registration
+{% endblock %}
+
+{% block navLinks %}
+    <a class="nav-item nav-link" href="{{ url_for('f1Page') }}">F1 DB</a>
+    <a class="nav-item nav-link" href="{{ url_for('starsPage') }}">Stars DB</a>
+    <a class="nav-item nav-link active" href="{{ url_for('registerPage') }}">Register</a>
+    <a class="nav-item nav-link" href="{{ url_for('loginPage') }}">Login</a>
+{% endblock %}
+
+{% block content%}
+<div class="container">
+    <form method="POST" class="form-register">
+        {{ form.hidden_tag() }} 
+        <h1 class="h3 mb-3 font-weight-normal">Account Registration</h1>
+
+        {{ form.username.label() }}
+        {{ form.username(class="form-control", placeholder='Username') }}
+
+        {{ form.email_address.label() }}
+        {{ form.email_address(class="form-control", placeholder='Email Address') }}
+
+        {{ form.password1.label() }}
+        {{ form.password1(class="form-control", placeholder='Password') }}
+
+        {{ form.password2.label() }}
+        {{ form.password2(class="form-control", placeholder='Confirm Password') }}
+
+        <div class="checkbox mb-3">
+            <h6>Already have an account?</h6>
+            <button type="button" class="btn btn-secondary">
+                <a href="{{ url_for('loginPage') }}">Sign In</a>
+            </button>
+        </div>
+        {{ form.submit(class='btn btn-lg btn-primary btn-block') }}
+    </form>
+</div>
+{% endblock %}

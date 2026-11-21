@@ -1,0 +1,37 @@
+{% extends 'template.html' %}
+
+{% block title %}
+User Login
+{% endblock %}
+
+{% block navLinks %}
+    <a class="nav-item nav-link" href="{{ url_for('f1Page') }}">F1 DB</a>
+    <a class="nav-item nav-link" href="{{ url_for('starsPage') }}">Stars DB</a>
+    <a class="nav-item nav-link" href="{{ url_for('registerPage') }}">Register</a>
+    <a class="nav-item nav-link active" href="{{ url_for('loginPage') }}">Login</a>
+{% endblock %}
+
+{% block content%}
+<div class="container">
+    <form method="POST" class="form-signin">
+            {{ form.hidden_tag() }}
+            <h1 class="h3 mb-3 font-weight-normal">Please Login</h1>
+
+            <br>
+            {{ form.username.label() }}
+            {{ form.username(class="form-control", placeholder="User Name") }}
+
+            {{ form.password.label() }}
+            {{ form.password(class="form-control", placeholder="Password") }}
+
+            <div class="checkbox mb-3">
+               <h6>Don't have an account?</h6>
+               <button type="button" class="btn btn-secondary">
+                    <a href="{{ url_for('registerPage') }}">Register Account</a>
+               </button>
+            </div>
+
+            {{ form.submit(class="btn btn-lg btn-block btn-primary") }}
+        </form>
+</div>
+{% endblock %}

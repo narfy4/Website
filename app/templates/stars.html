@@ -1,0 +1,54 @@
+{% extends 'template.html' %}
+
+{% block title %}
+Astronomy Image Identification
+{% endblock %}
+
+{% block css %}
+<link rel="stylesheet" type="text/css" href="{{ url_for('static', filename='css/stars-style.css') }}">
+{% endblock %}
+
+{% block navLinks %}
+<a class="nav-item nav-link" href="{{ url_for('f1Page') }}">F1 DB</a>
+<a class="nav-item nav-link active" href="{{ url_for('starsPage') }}">Astronomy</a>
+<a class="nav-item nav-link" href="{{ url_for('registerPage') }}">Register</a>
+<a class="nav-item nav-link" href="{{ url_for('loginPage') }}">Login</a>
+{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-body">
+
+        <h1>Astronomy Image Identification</h1>
+
+        <p>
+            Upload an astronomical image to detect sources and
+            identify stars using the HYG star catalog.
+        </p>
+
+        <form method="POST"
+              action="{{ url_for('starsPage') }}"
+              enctype="multipart/form-data">
+
+            <div class="form-group">
+                <label for="astronomy_image">Select an astronomical image</label>
+
+                <input
+                    type="file"
+                    class="form-control-file"
+                    id="astronomy_image"
+                    name="astronomy_image"
+                    accept=".fits,.fit,.jpg,.jpeg,.png"
+                    required
+                >
+            </div>
+
+            <button type="submit" class="btn btn-primary">
+                Identify Stars
+            </button>
+
+        </form>
+
+    </div>
+</div>
+{% endblock %}
