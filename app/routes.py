@@ -3,6 +3,7 @@ from flask import render_template, redirect, url_for, flash, request
 from app.models import User
 from app.forms import RegisterForm, LoginForm
 from app.f1_queries import get_f1_records
+from app.stars_queries import get_stars_records
 from flask_login import login_user
 from time import sleep
 
@@ -493,6 +494,358 @@ def f1Page():
 
 @app.route('/stars', methods=['GET', 'POST'])
 def starsPage():
+
+    # column.name -> Beatufied Text
+    table_names = {
+    'star' : 'Star',
+    'starsystem': 'Star System',
+    'starcatalog': 'Star Catalog',
+    'catalog': 'Catalog',
+    'planet': 'Planet',
+    'constellation': 'Constellation',
+    'spectralclass': 'Spectral Class',
+    'image': 'Image',
+    'mlmodelversion': 'ML Model Version',
+    'identificationresult': 'Identification Result',
+    'observation': 'Observation',
+    'observationstar': 'Observation Star',
+    'observatory': 'Observatory',
+    'telescope': 'Telescope'
+    }
+
+    # Map for columns to display for each table
+    pretty_display_columns = {
+        'star': {
+            'name': 'Name',
+            'right_ascension': 'Right Ascension',
+            'declination': 'Declination',
+            'apparent_magnitude': 'Apparent Magnitude',
+            'absolute_magnitude': 'Absolute Magnitude',
+            'distance': 'Distance',
+            'temperature': 'Temperature',
+            'constellation_abbreviation': 'Constellation',
+            'class_code': 'Spectral Class',
+            'system_id': 'Star System ID'
+        },
+
+        'starsystem': {
+            'name': 'Star System'
+        },
+
+        'starcatalog': {
+            'designation': 'Designation'
+        },
+
+        'catalog': {
+            'name': 'Catalog',
+            'release_year': 'Release Year'
+        },
+
+        'planet': {
+            'planet_letter': 'Planet',
+            'mass': 'Mass',
+            'orbital_period': 'Orbital Period'
+        },
+
+        'constellation': {
+            'name': 'Constellation',
+            'area': 'Area'
+        },
+
+        'spectralclass': {
+            'temperature_range': 'Temperature Range',
+            'typical_color': 'Typical Color'
+        },
+
+        'image': {
+            'file_path': 'File Path',
+            'center_right_ascension': 'Center Right Ascension',
+            'center_declination': 'Center Declination',
+            'field_of_view': 'Field of View',
+            'upload_time': 'Upload Time'
+        },
+
+        'mlmodelversion': {
+            'model_name': 'Model Name',
+            'version': 'Version'
+        },
+
+        'identificationresult': {
+            'star_id': 'Star ID',
+            'model_version_id': 'Model Version ID',
+            'x_position': 'X Position',
+            'y_position': 'Y Position',
+            'confidence_score': 'Confidence Score',
+            'detected_right_ascension': 'Detected Right Ascension',
+            'detected_declination': 'Detected Declination'
+        },
+
+        'observation': {
+            'observation_date': 'Observation Date',
+            'filter_band': 'Filter Band',
+            'measured_magnitude': 'Measured Magnitude',
+            'telescope_id': 'Telescope ID'
+        },
+
+        'observationstar': {
+            'star_id': 'Star ID'
+        },
+
+        'observatory': {
+            'name': 'Observatory',
+            'country': 'Country',
+            'altitude': 'Altitude'
+        },
+
+        'telescope': {
+            'name': 'Telescope',
+            'aperture': 'Aperture',
+            'type': 'Telescope Type',
+            'observatory_id': 'Observatory ID'
+        }
+    }
+
+    pretty_all_columns = {
+        'star': {
+            'star_id': 'Star ID',
+            'hyg_id': 'HYG ID',
+            'name': 'Name',
+            'right_ascension': 'Right Ascension',
+            'declination': 'Declination',
+            'apparent_magnitude': 'Apparent Magnitude',
+            'absolute_magnitude': 'Absolute Magnitude',
+            'distance': 'Distance',
+            'temperature': 'Temperature',
+            'constellation_abbreviation': 'Constellation Abbreviation',
+            'class_code': 'Spectral Class Code',
+            'system_id': 'Star System ID'
+        },
+
+        'starsystem': {
+            'system_id': 'Star System ID',
+            'name': 'Star System'
+        },
+
+        'starcatalog': {
+            'star_id': 'Star ID',
+            'catalog_id': 'Catalog ID',
+            'designation': 'Designation'
+        },
+
+        'catalog': {
+            'catalog_id': 'Catalog ID',
+            'name': 'Catalog',
+            'release_year': 'Release Year'
+        },
+
+        'planet': {
+            'star_id': 'Host Star ID',
+            'planet_letter': 'Planet Letter',
+            'mass': 'Mass',
+            'orbital_period': 'Orbital Period'
+        },
+
+        'constellation': {
+            'abbreviation': 'Abbreviation',
+            'name': 'Constellation',
+            'area': 'Area'
+        },
+
+        'spectralclass': {
+            'class_code': 'Class Code',
+            'temperature_range': 'Temperature Range',
+            'typical_color': 'Typical Color'
+        },
+
+        'image': {
+            'image_id': 'Image ID',
+            'file_path': 'File Path',
+            'center_right_ascension': 'Center Right Ascension',
+            'center_declination': 'Center Declination',
+            'field_of_view': 'Field of View',
+            'upload_time': 'Upload Time'
+        },
+
+        'mlmodelversion': {
+            'model_version_id': 'Model Version ID',
+            'model_name': 'Model Name',
+            'version': 'Version'
+        },
+
+        'identificationresult': {
+            'result_id': 'Result ID',
+            'image_id': 'Image ID',
+            'model_version_id': 'Model Version ID',
+            'star_id': 'Star ID',
+            'x_position': 'X Position',
+            'y_position': 'Y Position',
+            'confidence_score': 'Confidence Score',
+            'detected_right_ascension': 'Detected Right Ascension',
+            'detected_declination': 'Detected Declination'
+        },
+
+        'observation': {
+            'observation_id': 'Observation ID',
+            'observation_date': 'Observation Date',
+            'filter_band': 'Filter Band',
+            'measured_magnitude': 'Measured Magnitude',
+            'telescope_id': 'Telescope ID'
+        },
+
+        'observationstar': {
+            'observation_id': 'Observation ID',
+            'star_id': 'Star ID'
+        },
+
+        'observatory': {
+            'observatory_id': 'Observatory ID',
+            'name': 'Observatory',
+            'country': 'Country',
+            'altitude': 'Altitude'
+        },
+
+        'telescope': {
+            'telescope_id': 'Telescope ID',
+            'observatory_id': 'Observatory ID',
+            'name': 'Telescope',
+            'aperture': 'Aperture',
+            'type': 'Telescope Type'
+        }
+    }
+
+    from app.databases import stars_tables
+
+    # retrieve search/sort paramteres from GET if any
+    selected_table = request.args.get('table', 'star')
+    search_query = request.args.get('search_query', '')
+    sort_direction1 = request.args.get('sort_direction1', 'asc').lower()
+    sort_direction2 = request.args.get('sort_direction2', 'asc').lower()
+    nerdmode = request.args.get('imnurd', '0') == '1'
+    page = request.args.get('page', 1, type=int)
+    per_page = request.args.get('per_page', 25, type=int)
+
+    # input validation: safeguard against user potentailly altering URL
+    if selected_table not in table_names:
+        return f'Expected table_name {list(table_names.keys())}, got {selected_table}', 404
+
+    # selected table is valid as far as the function knows
+    table_name = table_names[selected_table]
+    model = getattr(stars_tables, selected_table, None)
+
+    # table potentially removed from DB
+    if model is None:
+        return 'Table not found', 404
+
+    # retrieve list of all columns in the selected table
+    display_columns = pretty_display_columns.get(selected_table, {
+                                                column.name: column.name
+                                                for column in model.__table__.columns
+                                                })
+    all_columns = pretty_all_columns.get(selected_table, {
+                                                    column.name: column.name
+                                                    for column in model.__table__.columns
+                                                    })
+
+    # extract selected table primary key
+    primary_keys = list(model.__table__.primary_key.columns)
+
+    if not primary_keys:
+        return 'Selected table does not have a primary key', 500
+
+    primary_key = primary_keys[0]
+
+    # search/sort parameters from GET if any; default to primary_key 
+    search_column = request.args.get('search_column', primary_key.name)
+    order_by1 = request.args.get('order_by1', primary_key.name)
+    order_by2 = request.args.get('order_by2', primary_key.name)
+
+    # input validation: safeguard against user potentailly altering URL
+    allowed_columns = all_columns if nerdmode else display_columns
+    default_column = next(iter(allowed_columns), primary_key.name)
+        
+    if search_column not in allowed_columns:
+        search_column = default_column
+
+    if order_by1 not in allowed_columns:
+            order_by1 = default_column
+
+    if order_by2 not in allowed_columns:
+        order_by2 = default_column
+
+    if sort_direction1 not in ('asc', 'desc'):
+        sort_direction1 = 'asc' 
+        
+    if sort_direction2 not in ('asc', 'desc'):
+        sort_direction2 = 'asc'
+    
+    if per_page not in (25, 50, 100):
+        per_page = 25
+
+    page = max(1, page)
+
+    # retrieve data to put to HTML
+    total_records, total_pages, page, records = get_stars_records(model=model, 
+                                                               search_query=search_query, 
+                                                               search_column=search_column, 
+                                                               order_by1=order_by1, 
+                                                               sort_direction1=sort_direction1,
+                                                               order_by2=order_by2, 
+                                                               sort_direction2=sort_direction2, 
+                                                               page=page, 
+                                                               per_page=per_page
+                                                               )
+
+    # INSPECTION PRINTS FOR DEVELOPMENT: REMOVE LATER
+    print('\n\n========= START DEBUG STATEMENTS IN starsPage() ========')
+
+
+    print('\n========= ALL FIELDS ========\n')
+
+    print(f'selected_table:   {selected_table}')
+    print(f'\nCOLUMN NAMES FOR {selected_table.upper()}:\n')
+    for k, v in all_columns.items():
+        print(f'{k.ljust(20, ".")} {v}')
+
+    print(f'\n{"search_query: ".ljust(25, ".")} "{search_query}"')
+    print(f'{"search_column: ".ljust(25, ".")} {search_column}')
+    print(f'{"order_by1: ".ljust(25, ".")} {order_by1}')
+    print(f'{"sort_direction1:".ljust(25, ".")} {sort_direction1}')
+    print(f'{"order_by2: ".ljust(25, ".")} {order_by2}')
+    print(f'{"sort_direction2: ".ljust(25, ".")} {sort_direction2}')
+    print(f'{"primary_key: ".ljust(25, ".")} {primary_key}\n')
+
+    print(f'{"display_columns.items(): ".ljust(25, ".")} {display_columns.items()}\n')
+
+    print(f'{"all_columns.items(): ".ljust(25, ".")} {all_columns.items()}\n')
+
+    print(f'{"page: ".ljust(25, ".")} {page}')
+    print(f'{"per_page: ".ljust(25, ".")} {per_page}')
+    print(f'{"total_pages: ".ljust(25, ".")} {total_pages}')
+    print(f'{"total_records: ".ljust(25, ".")} {total_records}')
+    print(f'{"Nerd Mode?: ".ljust(25, ".")} {nerdmode}')
+
+    print('\n========= END DEBUG STATEMENTS IN starsPage() ========\n')
+
+    # render HTML with given data
+    return render_template('stars.html',
+                           records=records,
+                           all_columns=all_columns,
+                           display_columns=display_columns,
+                           table_name=table_name,
+                           table_names=table_names,
+                           selected_table=selected_table,
+                           page=page,
+                           per_page=per_page,
+                           total_pages=total_pages, 
+                           total_records=total_records,
+                           search_query=search_query,
+                           search_column=search_column,
+                           order_by1=order_by1,
+                           sort_direction1=sort_direction1,
+                           order_by2=order_by2,
+                           sort_direction2=sort_direction2,
+                           imnurd=nerdmode
+                        )
 
     
 

@@ -16,39 +16,415 @@ Astronomy Image Identification
 {% endblock %}
 
 {% block content %}
-<div class="card">
-    <div class="card-body">
+    <div class="card page-body">
+        <div class="card-header">
+            <div class="row table-header">
 
-        <h1>Astronomy Image Identification</h1>
+                <div class="col-md-7 col-sm-7">
+                    <h1>{{ table_name }}</h1>
+                </div>
 
-        <p>
-            Upload an astronomical image to detect sources and
-            identify stars using the HYG star catalog.
-        </p>
+                <div class="col-md-3 col-sm-3">
+                    <div class="form-group imnurd">
+                        <form method="get" action="{{ url_for('starsPage') }}">
 
-        <form method="POST"
-              action="{{ url_for('starsPage') }}"
-              enctype="multipart/form-data">
+                            <input type="hidden" name="table" value="{{ selected_table }}">
+                            <input type="hidden" name="page" value="{{ page }}">
+                            <input type="hidden" name="per_page" value="{{ per_page }}">
+                            <input type="hidden" name="search_query" value="{{ search_query }}">
+                            <input type="hidden" name="search_column" value="{{ search_column }}">
+                            <input type="hidden" name="order_by1" value="{{ order_by1 }}">
+                            <input type="hidden" name="sort_direction1" value="{{ sort_direction1 }}">
+                            <input type="hidden" name="order_by2" value="{{ order_by2 }}">
+                            <input type="hidden" name="sort_direction2" value="{{ sort_direction2 }}">
+                            <input type="hidden" name="imnurd" value="{{ 0 if imnurd else 1 }}">
 
-            <div class="form-group">
-                <label for="astronomy_image">Select an astronomical image</label>
+                            <button type="submit" class="btn btn-warning form-control">
+                                {{'mii:R DUnn' if imnurd else 'iM: NurD'}}
+                            </button>
+                        </form>
+                    </div>
+                </div>
 
-                <input
-                    type="file"
-                    class="form-control-file"
-                    id="astronomy_image"
-                    name="astronomy_image"
-                    accept=".fits,.fit,.jpg,.jpeg,.png"
-                    required
-                >
+                <div class="col-md-2 col-sm-2">
+                    <div class="dropdown">
+
+                        <button class="btn btn-default dropdown-toggle table-menu"
+                                type="button"
+                                id="dropdownMenu1"
+                                data-toggle="dropdown"
+                                data-display="static"
+                                aria-haspopup="true"
+                                aria-expanded="false">
+                                Select Table
+                            <span class="caret"></span>
+                        </button>
+
+                        <div class="dropdown-menu" aria-labelledby="dropdownMenu1">
+
+                            {% for key, name in table_names.items() %}
+                                <a class="dropdown-item" href="{{ url_for('starsPage', 
+                                                                            table=key, 
+                                                                            per_page=per_page,
+                                                                            imnurd=1 if imnurd else 0
+                                                                            ) }}">
+                                    {{ name }}
+                                </a>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
             </div>
 
-            <button type="submit" class="btn btn-primary">
-                Identify Stars
-            </button>
+            <div class="filters">
+                <button class="btn btn-primary filters-button" type="button" data-toggle="collapse" data-target="#filtersMenu" aria-expanded="false" aria-controls="filtersMenu">
+                    Filters
+                </button>
+                <div class="collapse" id="filtersMenu">
+                    <div class="card card-body">
 
-        </form>
+                        <form method="get" action="{{ url_for('starsPage')}}">
 
+                            <div class="row filter-row1">
+                                <div class="form-group col-md-6 col-sm-6 search_query">
+                                    <div class="sorting-control">
+                                        <label for="searchQuery">Search: </label>
+                                        <input type="text" class="form-control" id="searchQuery" name="search_query" value="{{ search_query or ''}}">                                            
+                                    </div>
+                                </div>
+
+                                <div class="form-group col-md-6 col-sm-6 search_column">
+                                    <div class="sorting-control">
+                                        <label for="searchColumn">Search by Field: </label>
+
+                                        <select class="form-control" id="searchColumn" name="search_column">
+                                            {% if imnurd %}
+
+                                                {% for column, display_name in all_columns.items() %}
+                                                    <option value="{{ column }}" {% if search_column == column %}selected{% endif %}>
+                                                        {{ display_name }}
+                                                    </option>
+                                                {% endfor %}
+
+                                            {% else %}
+
+                                                {% for column, display_name in display_columns.items() %}
+                                                    <option value="{{ column }}" {% if search_column == column %}selected{% endif %}>
+                                                        {{ display_name }}
+                                                    </option>
+                                                {% endfor %}
+                                            {% endif %}                                    
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="row filter-row2">
+
+                                <div class="form-group col-md-5 col-sm-5 column1">
+                                    <div class="sorting-control">
+                                        <label for="orderBy1">Order By:</label>
+                                        <select class="form-control" id="orderBy1" name="order_by1">
+                                            {% if imnurd %}
+
+                                                {% for column, display_name in all_columns.items() %}
+                                                    <option value="{{ column }}" {% if order_by1 == column %}selected{% endif %}>
+                                                        {{ display_name }}
+                                                    </option>
+                                                {% endfor %}
+
+                                            {% else %}
+
+                                                {% for column, display_name in display_columns.items() %}
+                                                    <option value="{{ column }}" {% if order_by1 == column %}selected{% endif %}>
+                                                        {{ display_name }}
+                                                    </option>
+                                                {% endfor %}
+
+                                            {% endif %}
+                                        </select>
+                                    </div>
+
+                                    <div class="sorting-control">
+                                        <label for="sortDirection1">Direction:</label>
+                                        <select class="form-control" id="sortDirection1" name="sort_direction1">
+                                            <option value="asc" {% if sort_direction1 == 'asc' %}selected{% endif %}>Ascending</option>
+                                            <option value="desc" {% if sort_direction1 == 'desc' %}selected{% endif %}>Descending</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <div class="col-sm-2 col-md-2 sort-span">
+                                    <p>AND</p>
+                                </div>
+
+                                <div class="form-group col-md-5 col-sm-5 column2">
+                                    <div class="sorting-control">
+                                        <label for="orderBy2">Order By:</label>
+                                        <select class="form-control" id="orderBy2" name="order_by2">
+                                            {% if imnurd %}
+
+                                                {% for column, display_name in all_columns.items() %}
+                                                    <option value="{{ column }}" {% if order_by2 == column %}selected{% endif %}>
+                                                        {{ display_name }}
+                                                    </option>
+                                                {% endfor %}
+
+                                            {% else %}
+
+                                                {% for column, display_name in display_columns.items() %}
+                                                    <option value="{{ column }}" {% if order_by2 == column %}selected{% endif %}>
+                                                        {{ display_name }}
+                                                    </option>
+                                                {% endfor %}
+
+                                            {% endif %}
+                                        </select>
+                                    </div>
+
+                                    <div class="sorting-control">
+                                        <label for="sortDirection2">Direction:</label>
+                                        <select class="form-control" id="sortDirection2" name="sort_direction2">
+                                            <option value="asc" {% if sort_direction2 == 'asc' %}selected{% endif %}>Ascending</option>
+                                            <option value="desc" {% if sort_direction2 == 'desc' %}selected{% endif %}>Descending</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                            </div>
+
+                            <div class="row filter-row3">
+                                <div class="col-sm-2 col-md-2 per-page">
+                                    <div class="form-group">
+
+                                        
+                                        <div class="sorting-control">
+                                            <label for="perPage">Results Per Page: </label>
+
+                                            <select class="form-control" id="perPage" name="per_page">
+                                                <option value="25" {% if per_page == 25 %}selected{% endif %}>25</option>
+                                                <option value="50" {% if per_page == 50 %}selected{% endif %}>50</option>
+                                                <option value="100" {% if  per_page == 100 %}selected{% endif %}>100</option>
+                                            </select>
+                                        </div>                                            
+                                    </div>
+                                </div>
+
+                                <div class="col-md-3 col-sm-3 ml-auto filter-buttons">
+                                    <div class="form-group">
+
+                                        <input type="hidden" name="imnurd" value="{{ 1 if imnurd else 0 }}">
+                                        <input type="hidden" name="table" value="{{ selected_table }}">
+
+                                        <button type="submit" class="btn btn-success">Apply</button>
+                                        <a class="btn btn-danger" href="{{ url_for('starsPage', 
+                                                                                    table=selected_table,
+                                                                                    per_page=per_page,
+                                                                                    imnurd=1 if imnurd else 0) }}">
+                                            Clear
+                                        </a>                                                  
+                                    </div>
+                                </div>
+                            </div>
+                        </form>
+                    </div>                                  
+                </div>
+            </div>
+        </div>
+
+        <div class="card-body stars-table">
+            <div class="table-responsive">
+                <table class="table table-hover table-dark">
+                    <thead>
+                        <tr>
+                            {% if imnurd %}
+
+                                {% for column, display_name in all_columns.items() %}
+                                    <th>{{ display_name }}</th>
+                                {% endfor %}
+
+                            {% else %}
+                                {% for column, display_name in display_columns.items() %}
+                                    <th>{{ display_name }}</th>
+                                {% endfor %}
+
+                            {% endif %}   
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% if records %}
+
+                            {% for record in records %}
+
+                                {% if imnurd %}
+                                    <tr>
+                                        {% for column in all_columns %}
+                                            <td>{{ record|attr(column) }}</td>
+                                        {% endfor %}
+                                    </tr>
+
+                                {% else %}
+                                    <tr>
+                                        {% for column in display_columns %}
+                                            <td>{{ record|attr(column) }}</td>
+                                        {% endfor %}
+                                    </tr>
+
+                                {% endif %}
+                            {% endfor %}
+
+                        {% else %}
+
+                            <tr>
+                                <td colspan="{{ all_columns|length if imnurd else display_columns|length }}">
+                                    No records found.
+                                </td>
+                            </tr>
+                        {% endif %}
+
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="card-footer table-footer">
+            <div class="row">
+
+                <div class="col-md-4 col-sm-4">
+                    <nav aria-label="Page Navigation">
+                        <ul class="pagination">
+
+                            {% if page > 1 %}
+                                <li class="page-item">
+                                <a class="page-link" href="{{ url_for('starsPage', 
+                                                            table=selected_table, 
+                                                            page=1,
+                                                            per_page=per_page, 
+                                                            search_query=search_query, 
+                                                            search_column=search_column, 
+                                                            order_by1=order_by1,
+                                                            order_by2=order_by2, 
+                                                            sort_direction1=sort_direction1, 
+                                                            sort_direction2=sort_direction2,
+                                                            imnurd=1 if imnurd else 0
+                                                            ) }}" 
+                                aria-label="First Page">
+                                    <span aria-hidden="true">&laquo;</span>
+                                    <span class="sr-only">Previous</span>
+                                </a>
+                                </li>
+                                <li class="page-item">
+                                <a class="page-link" href="{{ url_for('starsPage', 
+                                                            table=selected_table, 
+                                                            page=page-1,
+                                                            per_page=per_page, 
+                                                            search_query=search_query, 
+                                                            search_column=search_column, 
+                                                            order_by1=order_by1,
+                                                            order_by2=order_by2, 
+                                                            sort_direction1=sort_direction1, 
+                                                            sort_direction2=sort_direction2,
+                                                            imnurd=1 if imnurd else 0
+                                                            ) }}" 
+                                aria-label="Previous Page">
+                                    <span aria-hidden="true">&lsaquo;</span>
+                                    <span class="sr-only">Previous</span>
+                                </a>
+                                </li>
+                            {% endif %}
+
+
+                            <li class="page-item active">
+                                <span class="page-link" aria-current="page">
+                                    Page {{ page }} of {{ total_pages }}
+                                </span>
+                            </li>
+
+                            {% if page < total_pages %}
+                                <li class="page-item">
+                                <a class="page-link" href="{{ url_for('starsPage', 
+                                                            table=selected_table, 
+                                                            page=page+1,
+                                                            per_page=per_page, 
+                                                            search_query=search_query, 
+                                                            search_column=search_column, 
+                                                            order_by1=order_by1, 
+                                                            order_by2=order_by2,
+                                                            sort_direction1=sort_direction1, 
+                                                            sort_direction2=sort_direction2,
+                                                            imnurd=1 if imnurd else 0
+                                                            ) }}" 
+                                aria-label="Next Page">
+                                    <span aria-hidden="true">&rsaquo;</span>
+                                    <span class="sr-only">Next</span>
+                                </a>
+                                </li>
+                                <li class="page-item">
+                                <a class="page-link" href="{{ url_for('starsPage', 
+                                                            table=selected_table, 
+                                                            page=total_pages,
+                                                            per_page=per_page, 
+                                                            search_query=search_query, 
+                                                            search_column=search_column, 
+                                                            order_by1=order_by1, 
+                                                            order_by2=order_by2,
+                                                            sort_direction1=sort_direction1, 
+                                                            sort_direction2=sort_direction2,
+                                                            imnurd=1 if imnurd else 0
+                                                            ) }}" 
+                                aria-label="Last Page">
+                                    <span aria-hidden="true">&raquo;</span>
+                                    <span class="sr-only">Next</span>
+                                </a>
+                                </li>
+                            {% endif %}
+
+                        </ul>
+                    </nav>
+                </div>
+
+                <div class="col-md-4 col-sm-4">
+                    <div class="results">
+                        <span>
+                            {% if total_records > 0 %}
+                                {{ ((page - 1) * per_page) + 1 }}
+                                - {{ [page * per_page, total_records] | min }}
+                                of {{ total_records }}
+                            {% else %}
+                                0 results
+                            {% endif %} 
+                        </span>
+                    </div>
+                </div>
+
+                <div class="col-md-4 col-sm-4">
+                    <div class="page-jumper">
+                        <form method="get" action="{{ url_for('starsPage', 
+                                                    table=selected_table, 
+                                                    per_page=per_page) }}">
+                            <span>Jump to page: 
+                                <input type="number" 
+                                        id="pageNumber" 
+                                        name="page" 
+                                        value="{{ page }}"
+                                        min="1"
+                                        max="{{ total_pages }}"
+                                        step="1">
+
+                                of {{ total_pages }}
+                            </span>
+                            <input type="hidden" name="search_query" value="{{ search_query }}">
+                            <input type="hidden" name="search_column" value="{{ search_column }}">
+                            <input type="hidden" name="order_by1" value="{{ order_by1 }}">
+                            <input type="hidden" name="order_by2" value="{{ order_by2 }}">
+                            <input type="hidden" name="sort_direction1" value="{{ sort_direction1 }}">
+                            <input type="hidden" name="sort_direction2" value="{{ sort_direction2 }}">
+                            <input type="hidden" name="imnurd" value="{{ 1 if imnurd else 0 }}">
+                            <input type="submit" value="Go">                    
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
-</div>
 {% endblock %}

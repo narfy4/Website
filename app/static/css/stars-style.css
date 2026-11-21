@@ -178,34 +178,34 @@ p {
 }
 
 /* ========================================
-   F1 TABLE
+   stars TABLE
 ======================================== */
 
-.card-body.f1-table {
+.card-body.stars-table {
     margin: 0;
     padding: 0;
 }
 
-.card-body.f1-table table {
+.card-body.stars-table table {
     margin-bottom: 0;
 }
 
-.f1-table .table {
+.stars-table .table {
     background-color: var(--surface);
     color: var(--text-primary);
 }
 
-.f1-table .table thead th {
+.stars-table .table thead th {
     background-color: var(--color4);
     color: white;
     border-color: var(--color2);
 }
 
-.f1-table .table tbody tr:nth-child(even) {
+.stars-table .table tbody tr:nth-child(even) {
     background-color: var(--row-alt);
 }
 
-.f1-table .table tbody tr:hover {
+.stars-table .table tbody tr:hover {
     background-color: var(--row-hover);
     color: var(--text-primary);
 }
