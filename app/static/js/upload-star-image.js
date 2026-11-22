@@ -298,3 +298,57 @@ function displayStarSearchResults(stars) {
         starSearchResults.appendChild(button);
     });
 }
+
+// ==================================
+// IMAGE UPLOAD SUBMISSION
+// ==================================
+
+const uploadStatus = document.getElementById('uploadStatus');
+const uploadStatusMessage = document.getElementById('uploadStatusMessage');
+
+submitButton.addEventListener('click', async function () {
+    // Build the upload data
+    const formData = new FormData();
+
+    formData.append('image', imageInput.files[0]);
+    formData.append('star_id', starSelection.value);
+    formData.append('center_ra', document.getElementById('centerRA').value);
+    formData.append('center_dec', document.getElementById('centerDec').value);
+    formData.append('field_of_view', document.getElementById('fieldOfView').value);
+
+    // Show upload status
+    uploadStatus.style.display = 'block';
+    uploadStatusMessage.className = 'alert alert-info mb-0';
+    uploadStatusMessage.textContent = 'Uploading image...';
+
+    // Prevent duplicate submissions
+    submitButton.disabled = true;
+
+    try {
+        const response = await fetch('/api/stars/upload', {
+            method: 'POST',
+            body: formData
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.error || 'Image upload failed.');
+        }
+
+        uploadStatusMessage.className = 'alert alert-success mb-0';
+        uploadStatusMessage.textContent =
+            `Image uploaded successfully! Image ID: ${data.image_id}`;
+
+        console.log('Upload result:', data);
+
+    } catch (error) {
+        console.error('Image upload error:', error);
+
+        uploadStatusMessage.className = 'alert alert-danger mb-0';
+        uploadStatusMessage.textContent = error.message;
+
+    } finally {
+        updateSubmitButton();
+    }
+});

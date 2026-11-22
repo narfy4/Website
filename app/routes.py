@@ -496,6 +496,120 @@ def f1Page():
 def uploadStarImagePage():
     return render_template('upload-star-image.html')
 
+@app.route('/api/stars/upload', methods=['POST'])
+@login_required
+def uploadStarImage():
+    import uuid
+    from pathlib import Path
+    from PIL import Image
+    from werkzeug.utils import secure_filename
+    from sqlalchemy.orm import Session
+    from app.databases import stars_engine, stars_tables
+
+    uploaded_file = request.files.get('image')
+
+    if not uploaded_file or not uploaded_file.filename:
+        return jsonify({'error': 'Please select an image.'}), 400
+
+    # Validate the file extension
+    allowed_extensions = {'.png', '.jpg', '.jpeg', '.gif', '.webp'}
+    extension = Path(uploaded_file.filename).suffix.lower()
+
+    if extension not in allowed_extensions:
+        return jsonify({'error': 'Unsupported image format.'}), 400
+
+    # Validate file size (10 MB maximum)
+    uploaded_file.seek(0, 2)
+    file_size = uploaded_file.tell()
+    uploaded_file.seek(0)
+
+    if file_size == 0 or file_size > 10 * 1024 * 1024:
+        return jsonify({'error': 'Image must be between 1 byte and 10 MB.'}), 400
+
+    # Verify that the uploaded file is a valid image
+    try:
+        image = Image.open(uploaded_file)
+        image.verify()
+        uploaded_file.seek(0)
+    except Exception:
+        return jsonify({'error': 'The uploaded file is not a valid image.'}), 400
+
+    # Validate the selected star
+    try:
+        star_id = int(request.form.get('star_id', ''))
+    except (ValueError, TypeError):
+        return jsonify({'error': 'Please select a valid star.'}), 400
+
+    # Read optional image metadata
+    def optional_number(field):
+        value = request.form.get(field, '').strip()
+        return float(value) if value else None
+
+    try:
+        center_ra = optional_number('center_ra')
+        center_dec = optional_number('center_dec')
+        field_of_view = optional_number('field_of_view')
+    except ValueError:
+        return jsonify({'error': 'Image metadata must contain valid numbers.'}), 400
+
+    # Validate coordinate ranges
+    if center_ra is not None and not 0 <= center_ra < 360:
+        return jsonify({'error': 'Right ascension must be at least 0 and less than 360.'}), 400
+
+    if center_dec is not None and not -90 <= center_dec <= 90:
+        return jsonify({'error': 'Declination must be between -90 and 90.'}), 400
+
+    if field_of_view is not None and field_of_view <= 0:
+        return jsonify({'error': 'Field of view must be greater than 0.'}), 400
+
+    # Create a unique filename
+    safe_filename = secure_filename(uploaded_file.filename)
+    filename = f'{uuid.uuid4().hex}_{safe_filename}'
+
+    # Store uploads separately from reference images
+    upload_directory = Path(app.root_path).parent / 'datasets' / 'uploaded_star_images'
+    upload_directory.mkdir(parents=True, exist_ok=True)
+
+    image_path = upload_directory / filename
+    relative_path = f'uploaded_star_images/{filename}'
+
+    try:
+        with Session(stars_engine) as session:
+            star = session.query(stars_tables.star).filter_by(star_id=star_id).first()
+
+            if not star:
+                return jsonify({'error': 'Selected star does not exist.'}), 404
+
+            # Save the uploaded image
+            uploaded_file.save(image_path)
+
+            # Create the database record
+            image_record = stars_tables.image(
+                file_path=relative_path,
+                center_right_ascension=center_ra,
+                center_declination=center_dec,
+                field_of_view=field_of_view,
+                star_id=star_id
+            )
+
+            session.add(image_record)
+            session.commit()
+
+            return jsonify({
+                'message': 'Image uploaded successfully.',
+                'image_id': image_record.image_id,
+                'file_path': relative_path
+            }), 201
+
+    except Exception:
+        # Remove the saved file if the database operation fails
+        if image_path.exists():
+            image_path.unlink()
+
+        app.logger.exception('Star image upload failed.')
+
+        return jsonify({'error': 'An error occurred while saving the image.'}), 500
+
 @app.route('/api/stars/search')
 @login_required
 def searchStars():
@@ -545,6 +659,12 @@ def searchStars():
 def starImage(filename):
     image_directory = Path(app.root_path).parent / 'datasets' / 'star_images'
     return send_from_directory(image_directory, filename)
+
+@app.route('/uploaded-star-images/<path:filename>')
+@login_required
+def uploadedStarImage(filename):
+    upload_directory = Path(app.root_path).parent / 'datasets' / 'uploaded_star_images'
+    return send_from_directory(upload_directory, filename)
 
 @app.route('/stars/<int:star_id>')
 def starDetailPage(star_id):
