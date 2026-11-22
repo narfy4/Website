@@ -1,3 +1,4 @@
+
 {% extends 'template.html' %}
 
 {% block title %}
@@ -37,46 +38,115 @@
 
                 <form id="starImageForm">
 
+                    <!-- 1. STAR SELECTION -->
+
                     <h4 class="mb-3">1. Select a Star</h4>
 
                     <div class="form-group mb-4">
                         <label for="starSearch">Search the Star Catalog</label>
+
                         <input
                             type="text"
                             class="form-control"
                             id="starSearch"
                             placeholder="Search by star name or HYG ID"
                         >
+
+                        <div
+                            id="starSearchResults"
+                            class="list-group mt-2"
+                            style="display: none;"
+                        >
+                            <!-- Matching stars will appear here -->
+                        </div>
+
+                        <div id="starSearchStatus" class="small text-muted mt-2">
+                            Enter a star name or HYG ID to search the catalog.
+                        </div>
+
                         <small class="form-text text-muted">
                             Search for an existing star in the astronomy database.
                         </small>
 
-                        <label for="starSelection" class="mt-3">Selected Star</label>
+                        <label for="starSelection" class="mt-3">
+                            Selected Star
+                        </label>
+
                         <select class="form-control" id="starSelection" required>
                             <option value="">Search and select a star...</option>
                         </select>
+
+                        <div id="selectedStarInfo" class="card mt-3" style="display: none;">
+                            <div class="card-body">
+                                <h5 id="selectedStarName"></h5>
+
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <p>
+                                            <strong>HYG ID:</strong>
+                                            <span id="selectedStarHyg"></span>
+                                        </p>
+
+                                        <p>
+                                            <strong>Right Ascension:</strong>
+                                            <span id="selectedStarRA"></span>
+                                        </p>
+
+                                        <p>
+                                            <strong>Declination:</strong>
+                                            <span id="selectedStarDec"></span>
+                                        </p>
+                                    </div>
+
+                                    <div class="col-md-6">
+                                        <p>
+                                            <strong>Apparent Magnitude:</strong>
+                                            <span id="selectedStarMagnitude"></span>
+                                        </p>
+
+                                        <p>
+                                            <strong>Spectral Class:</strong>
+                                            <span id="selectedStarClass"></span>
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
                     </div>
 
                     <hr>
+
+                    <!-- 2. IMAGE SELECTION -->
 
                     <h4 class="mb-3">2. Choose an Image</h4>
 
                     <div class="form-group mb-4">
                         <label for="starImage">Astronomical Image</label>
-                        <input
-                            type="file"
-                            class="form-control-file"
-                            id="starImage"
-                            accept="image/*"
-                            required
-                        >
+
+                        <div id="imageDropZone" class="border rounded p-4 text-center">
+                            <i class="fas fa-cloud-upload-alt fa-3x mb-3 text-muted"></i>
+
+                            <p class="mb-2">
+                                Drag and drop an image here, or click to browse.
+                            </p>
+
+                            <input
+                                type="file"
+                                class="form-control-file mx-auto"
+                                id="starImage"
+                                accept="image/*"
+                                required
+                            >
+                        </div>
+
                         <small class="form-text text-muted">
-                            Supported formats will be determined during upload validation.
+                            Select an astronomical image from your device.
                         </small>
                     </div>
 
                     <div id="imagePreviewContainer" class="mb-4" style="display: none;">
                         <h5>Image Preview</h5>
+
                         <img
                             id="imagePreview"
                             src=""
@@ -84,14 +154,73 @@
                             class="img-fluid rounded border"
                             style="max-height: 400px;"
                         >
+
+                        <div class="mt-2">
+                            <p class="mb-1">
+                                <strong>Filename:</strong>
+                                <span id="imageFileName"></span>
+                            </p>
+
+                            <p class="mb-2">
+                                <strong>File Size:</strong>
+                                <span id="imageFileSize"></span>
+                            </p>
+
+                            <button
+                                type="button"
+                                id="removeImage"
+                                class="btn btn-sm btn-outline-danger"
+                            >
+                                Remove Image
+                            </button>
+                        </div>
                     </div>
 
                     <hr>
 
+                    <!-- 3. IMAGE INFORMATION -->
+
                     <h4 class="mb-3">3. Image Information</h4>
 
                     <div class="form-group mb-3">
+                        <label for="centerRA">Center Right Ascension (degrees)</label>
+
+                        <input
+                            type="number"
+                            class="form-control"
+                            id="centerRA"
+                            min="0"
+                            max="360"
+                            step="any"
+                            placeholder="Example: 101.287"
+                        >
+
+                        <small class="form-text text-muted">
+                            The right ascension coordinate at the center of the image.
+                        </small>
+                    </div>
+
+                    <div class="form-group mb-3">
+                        <label for="centerDec">Center Declination (degrees)</label>
+
+                        <input
+                            type="number"
+                            class="form-control"
+                            id="centerDec"
+                            min="-90"
+                            max="90"
+                            step="any"
+                            placeholder="Example: -16.716"
+                        >
+
+                        <small class="form-text text-muted">
+                            The declination coordinate at the center of the image.
+                        </small>
+                    </div>
+
+                    <div class="form-group mb-3">
                         <label for="fieldOfView">Field of View (degrees)</label>
+
                         <input
                             type="number"
                             class="form-control"
@@ -100,6 +229,7 @@
                             step="any"
                             placeholder="Example: 0.1"
                         >
+
                         <small class="form-text text-muted">
                             Approximate angular width of the image, if known.
                         </small>
@@ -107,6 +237,7 @@
 
                     <div class="form-group mb-4">
                         <label for="imageDescription">Description (Optional)</label>
+
                         <textarea
                             class="form-control"
                             id="imageDescription"
@@ -117,42 +248,98 @@
 
                     <hr>
 
+                    <!-- SUBMISSION -->
+
                     <div class="d-flex justify-content-between align-items-center flex-wrap">
                         <a href="{{ url_for('starsPage') }}" class="btn btn-secondary">
                             Cancel
                         </a>
 
-                        <button type="button" class="btn btn-primary" disabled>
+                        <button
+                            type="button"
+                            id="submitImage"
+                            class="btn btn-primary"
+                            disabled
+                        >
                             Submit Image
                         </button>
                     </div>
 
-                    <small class="form-text text-muted mt-3">
-                        Image submission will be enabled when the upload backend is implemented.
-                    </small>
+                    <div id="uploadStatus" class="mt-3" style="display: none;">
+                        <div
+                            class="alert mb-0"
+                            id="uploadStatusMessage"
+                            role="alert"
+                        ></div>
+                    </div>
+
+                    <hr>
+
+                    <!-- 4. IDENTIFICATION RESULTS -->
+
+                    <h4 class="mb-3">4. Identification Results</h4>
+
+                    <div id="identificationResults" class="card" style="display: none;">
+                        <div class="card-body">
+
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <h5 class="mb-0">Predicted Identification</h5>
+
+                                <span
+                                    id="resultConfidenceBadge"
+                                    class="badge badge-success"
+                                ></span>
+                            </div>
+
+                            <h3 id="resultStarName"></h3>
+
+                            <p class="text-muted mb-3">
+                                <strong>HYG ID:</strong>
+                                <span id="resultStarHyg"></span>
+                            </p>
+
+                            <div class="progress mb-4" style="height: 20px;">
+                                <div
+                                    id="resultConfidenceBar"
+                                    class="progress-bar"
+                                    role="progressbar"
+                                    style="width: 0%;"
+                                    aria-valuemin="0"
+                                    aria-valuemax="100"
+                                ></div>
+                            </div>
+
+                            <h6>Matching Reference Images</h6>
+
+                            <div id="matchingReferenceImages" class="row">
+                                <!-- Matching reference images will appear here -->
+                            </div>
+
+                            <a
+                                id="resultStarLink"
+                                href="#"
+                                class="btn btn-outline-primary mt-3"
+                            >
+                                View Star Details
+                            </a>
+
+                        </div>
+                    </div>
+
+                    <div id="noIdentificationResults" class="text-muted">
+                        <p>
+                            Identification results will appear here after image processing.
+                        </p>
+                    </div>
 
                 </form>
+
             </div>
         </div>
 
     </div>
+{% endblock %}
 
-    <script>
-        const imageInput = document.getElementById('starImage');
-        const preview = document.getElementById('imagePreview');
-        const previewContainer = document.getElementById('imagePreviewContainer');
-
-        imageInput.addEventListener('change', function () {
-            const file = this.files[0];
-
-            if (file && file.type.startsWith('image/')) {
-                preview.src = URL.createObjectURL(file);
-                previewContainer.style.display = 'block';
-            } else {
-                preview.src = '';
-                previewContainer.style.display = 'none';
-            }
-        });
-    </script>
-
+{% block scripts %}
+    <script src="{{ url_for('static', filename='js/upload-star-image.js') }}"></script>
 {% endblock %}

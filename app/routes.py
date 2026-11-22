@@ -1,5 +1,5 @@
 from app import app, db
-from flask import render_template, redirect, url_for, flash, request, send_from_directory
+from flask import render_template, redirect, url_for, flash, request, send_from_directory, jsonify
 from app.models import User
 from app.forms import RegisterForm, LoginForm
 from app.f1_queries import get_f1_records
@@ -495,6 +495,51 @@ def f1Page():
 @login_required
 def uploadStarImagePage():
     return render_template('upload-star-image.html')
+
+@app.route('/api/stars/search')
+@login_required
+def searchStars():
+    from sqlalchemy import or_, cast, String
+    from sqlalchemy.orm import Session
+    from app.databases import stars_engine, stars_tables
+
+    search_term = request.args.get('q', '').strip()
+
+    # Require at least two characters before searching
+    if len(search_term) < 2:
+        return jsonify({'stars': []})
+
+    star = stars_tables.star
+    search_pattern = f'%{search_term}%'
+
+    with Session(stars_engine) as session:
+        matching_stars = (
+            session.query(star)
+            .filter(
+                or_(
+                    star.name.ilike(search_pattern),
+                    cast(star.hyg_id, String).ilike(search_pattern)
+                )
+            )
+            .order_by(star.star_id)
+            .limit(20)
+            .all()
+        )
+
+        results = [
+            {
+                'star_id': item.star_id,
+                'hyg_id': item.hyg_id,
+                'name': item.name,
+                'right_ascension': item.right_ascension,
+                'declination': item.declination,
+                'apparent_magnitude': item.apparent_magnitude,
+                'class_code': item.class_code
+            }
+            for item in matching_stars
+        ]
+
+    return jsonify({'stars': results})
 
 @app.route('/star-images/<path:filename>')
 def starImage(filename):
