@@ -227,11 +227,13 @@
                             id="fieldOfView"
                             min="0"
                             step="any"
-                            placeholder="Example: 0.1"
+                            placeholder="Example: 40"
                         >
 
                         <small class="form-text text-muted">
-                            Approximate angular width of the image, if known.
+                            Approximate angular width of the image. Star identification
+                            needs a wide-field night-sky photo (about 10-90 degrees) and
+                            a rough center; rotation is worked out automatically.
                         </small>
                     </div>
 
@@ -283,7 +285,7 @@
                         <div class="card-body">
 
                             <div class="d-flex justify-content-between align-items-center mb-3">
-                                <h5 class="mb-0">Predicted Identification</h5>
+                                <h5 class="mb-0">Brightest Identified Star</h5>
 
                                 <span
                                     id="resultConfidenceBadge"
@@ -309,7 +311,7 @@
                                 ></div>
                             </div>
 
-                            <h6>Matching Reference Images</h6>
+                            <h6>Stars Identified in This Image</h6>
 
                             <div id="matchingReferenceImages" class="row">
                                 <!-- Matching reference images will appear here -->

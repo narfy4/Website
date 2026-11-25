@@ -595,10 +595,25 @@ def uploadStarImage():
             session.add(image_record)
             session.commit()
 
+            # Star identification (ML step). A failure here must not undo
+            # the upload, so it is reported in the response instead.
+            try:
+                from app.identification import identify_upload
+                identification = identify_upload(session, image_record, image_path,
+                                                 center_ra, center_dec, field_of_view)
+            except Exception as error:
+                session.rollback()
+                app.logger.exception('Star identification failed.')
+                identification = {'status': 'error',
+                                  'message': 'Star identification failed on this image.'}
+                if app.debug:  # show the cause while developing
+                    identification['detail'] = f'{type(error).__name__}: {error}'
+
             return jsonify({
                 'message': 'Image uploaded successfully.',
                 'image_id': image_record.image_id,
-                'file_path': relative_path
+                'file_path': relative_path,
+                'identification': identification
             }), 201
 
     except Exception:

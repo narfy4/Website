@@ -38,3 +38,17 @@ datasets/
 *.pt
 *.pth
 *.onnx
+
+# Demo mode SQLite databases
+demo_data/
+
+# Claude session output (preview images, not part of the project)
+Claude outputs/
+
+# Temporary files from building the demo databases / downloading datasets
+*.building
+*.part
+
+# ML outputs that can be regenerated (synthetic images, detections,
+# evaluation reports) live under datasets/, which is already ignored above.
+# Trained model weights are ignored above too (*.pt, *.pth, *.h5, *.onnx).

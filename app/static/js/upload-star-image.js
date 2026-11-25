@@ -319,7 +319,7 @@ submitButton.addEventListener('click', async function () {
     // Show upload status
     uploadStatus.style.display = 'block';
     uploadStatusMessage.className = 'alert alert-info mb-0';
-    uploadStatusMessage.textContent = 'Uploading image...';
+    uploadStatusMessage.textContent = 'Uploading image and identifying stars...';
 
     // Prevent duplicate submissions
     submitButton.disabled = true;
@@ -341,6 +341,7 @@ submitButton.addEventListener('click', async function () {
             `Image uploaded successfully! Image ID: ${data.image_id}`;
 
         console.log('Upload result:', data);
+        showIdentification(data.identification);
 
     } catch (error) {
         console.error('Image upload error:', error);
@@ -352,3 +353,74 @@ submitButton.addEventListener('click', async function () {
         updateSubmitButton();
     }
 });
+
+// ==================================
+// IDENTIFICATION RESULTS
+// ==================================
+
+function showIdentification(result) {
+    const resultsCard = document.getElementById('identificationResults');
+    const noResults = document.getElementById('noIdentificationResults');
+
+    if (!result || result.status !== 'solved' || !result.stars || result.stars.length === 0) {
+        resultsCard.style.display = 'none';
+        noResults.style.display = 'block';
+        noResults.textContent = '';
+        const message = document.createElement('p');
+        message.textContent = (result && result.message) || 'No stars could be identified in this image.';
+        noResults.appendChild(message);
+        return;
+    }
+
+    noResults.style.display = 'none';
+    resultsCard.style.display = 'block';
+
+    // Brightest identified star
+    const top = result.stars[0];
+    const percent = Math.round(top.confidence * 100);
+    document.getElementById('resultStarName').textContent = top.name || `HYG ${top.hyg_id}`;
+    document.getElementById('resultStarHyg').textContent = top.hyg_id ?? 'N/A';
+    document.getElementById('resultConfidenceBadge').textContent =
+        `${result.identified} of ${result.detections} stars identified`;
+    const bar = document.getElementById('resultConfidenceBar');
+    bar.style.width = `${percent}%`;
+    bar.setAttribute('aria-valuenow', percent);
+    bar.textContent = `${percent}% confidence`;
+    document.getElementById('resultStarLink').href = `/stars/${top.star_id}`;
+
+    // Table of the brightest identified stars
+    const container = document.getElementById('matchingReferenceImages');
+    container.textContent = '';
+    const summary = document.createElement('p');
+    summary.className = 'col-12 small text-muted';
+    const s = result.solution;
+    summary.textContent =
+        `Solved image center: RA ${s.center_ra.toFixed(3)}°, Dec ${s.center_dec.toFixed(3)}°, ` +
+        `rotation ${s.rotation_deg.toFixed(1)}°, field of view ${s.fov_deg.toFixed(2)}° ` +
+        `(fit error ${result.fit_error_px} px, ${result.model})`;
+    container.appendChild(summary);
+
+    const wrapper = document.createElement('div');
+    wrapper.className = 'col-12 table-responsive';
+    const table = document.createElement('table');
+    table.className = 'table table-sm';
+    const head = table.createTHead().insertRow();
+    ['Star', 'Magnitude', 'Position (x, y)', 'Confidence'].forEach(label => {
+        const th = document.createElement('th');
+        th.textContent = label;
+        head.appendChild(th);
+    });
+    const body = table.createTBody();
+    result.stars.forEach(star => {
+        const row = body.insertRow();
+        const link = document.createElement('a');
+        link.href = `/stars/${star.star_id}`;
+        link.textContent = star.name || `HYG ${star.hyg_id}`;
+        row.insertCell().appendChild(link);
+        row.insertCell().textContent = star.magnitude.toFixed(2);
+        row.insertCell().textContent = `${Math.round(star.x)}, ${Math.round(star.y)}`;
+        row.insertCell().textContent = `${Math.round(star.confidence * 100)}%`;
+    });
+    wrapper.appendChild(table);
+    container.appendChild(wrapper);
+}
