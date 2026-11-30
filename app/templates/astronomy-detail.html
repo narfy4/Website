@@ -1,0 +1,149 @@
+
+{% extends 'template.html' %}
+
+{% block title %}
+    {{ record_label }} - {{ table_label }}
+{% endblock %}
+
+{% block css %}
+<style>
+    .astronomy-detail-section {
+        background: white;
+        border: 1px solid #d8c9e8;
+        border-radius: 10px;
+        padding: 22px;
+        margin-bottom: 24px;
+    }
+
+    .astronomy-detail-section h2 {
+        color: #483d8b;
+        border-bottom: 2px solid #d8c9e8;
+        padding-bottom: 10px;
+        margin-bottom: 18px;
+    }
+
+    .astronomy-information th {
+        width: 35%;
+        color: #483d8b;
+    }
+
+    .astronomy-related-item {
+        padding: 12px;
+        border-bottom: 1px solid #e5e0eb;
+    }
+
+    .astronomy-related-item:last-child {
+        border-bottom: none;
+    }
+
+    .astronomy-related-item a {
+        font-weight: 600;
+    }
+
+    .astronomy-related-references {
+        margin-top: 6px;
+        font-size: 0.9rem;
+    }
+
+    .astronomy-related-references a {
+        margin-right: 12px;
+        font-weight: normal;
+    }
+</style>
+{% endblock %}
+
+{% block navLinks %}
+    <a class="nav-item nav-link" href="{{ url_for('f1Page') }}">F1 DB</a>
+    <a class="nav-item nav-link active" href="{{ url_for('starsPage') }}">Stars DB</a>
+    <a class="nav-item nav-link" href="{{ url_for('registerPage') }}">Register</a>
+    <a class="nav-item nav-link" href="{{ url_for('loginPage') }}">Login</a>
+{% endblock %}
+
+{% block content %}
+<div class="container mt-4 mb-5">
+
+    <a href="{{ url_for('starsPage', table=table_name) }}"
+       class="btn btn-secondary mb-3">
+        Back to Astronomy Database
+    </a>
+
+    <div class="mb-4">
+        <p class="text-muted">{{ table_label }}</p>
+        <h1>{{ record_label }}</h1>
+    </div>
+
+    <!-- RECORD INFORMATION -->
+    <section class="astronomy-detail-section">
+        <h2>Information</h2>
+
+        <div class="table-responsive">
+            <table class="table table-striped astronomy-information">
+                <tbody>
+                    {% for field in fields %}
+                        <tr>
+                            <th>{{ field.name }}</th>
+                            <td>
+                                {% if field.url %}
+                                    <a href="{{ field.url }}">
+                                        {{ field.value }}
+                                    </a>
+                                {% else %}
+                                    {{ field.value }}
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- RELATED RECORDS -->
+    {% for section_name, section in related_sections.items() %}
+
+        <section class="astronomy-detail-section">
+            <h2>{{ section_name }}</h2>
+
+            {% for item in section.records %}
+                <div class="astronomy-related-item">
+
+                    {% if item.url %}
+                        <a href="{{ item.url }}">
+                            {{ item.label }}
+                        </a>
+                    {% else %}
+                        {{ item.label }}
+                    {% endif %}
+
+                    {% if item.references %}
+                        <div class="astronomy-related-references">
+                            {% for reference in item.references %}
+                                <a href="{{ reference.url }}">
+                                    {{ reference.label }}
+                                </a>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+
+                </div>
+            {% endfor %}
+
+            {% if section.records|length == 100 %}
+                <p class="text-muted mt-3">
+                    Showing the first 100 related records.
+                </p>
+            {% endif %}
+
+        </section>
+
+    {% endfor %}
+
+    {% if not related_sections %}
+        <section class="astronomy-detail-section">
+            <h2>Related Records</h2>
+            <p>No related records are currently available.</p>
+        </section>
+    {% endif %}
+
+</div>
+{% endblock %}

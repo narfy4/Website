@@ -962,6 +962,74 @@ def starDetailPage(star_id):
             images=images
         )
 
+@app.route('/stars/<table_name>/<path:record_id>')
+def astronomyDetailPage(table_name, record_id):
+    from sqlalchemy.orm import Session
+    from app.databases import stars_engine, stars_tables
+    from app.astronomy_details import (
+        TABLE_LABELS,
+        build_detail_context,
+        get_record_label
+    )
+
+    # Only allow known astronomy tables.
+    if table_name not in TABLE_LABELS:
+        return 'Astronomy table not found', 404
+
+    model = getattr(stars_tables, table_name, None)
+
+    if model is None:
+        return 'Database table not found', 404
+
+    primary_keys = list(model.__table__.primary_key.columns)
+    key_values = record_id.split(',')
+
+    if len(primary_keys) != len(key_values):
+        return 'Invalid record identifier', 404
+
+    # Convert URL values into the appropriate database types.
+    filters = []
+
+    try:
+        for column, value in zip(primary_keys, key_values):
+            python_type = column.type.python_type
+            converted_value = python_type(value)
+
+            filters.append(
+                getattr(model, column.name) == converted_value
+            )
+
+    except (ValueError, TypeError, NotImplementedError):
+        return 'Invalid record identifier', 404
+
+    with Session(stars_engine) as session:
+
+        record = (
+            session.query(model)
+            .filter(*filters)
+            .first()
+        )
+
+        if record is None:
+            return 'Record not found', 404
+
+        detail = build_detail_context(
+            session,
+            table_name,
+            record,
+            stars_tables
+        )
+
+        return render_template(
+            'astronomy-detail.html',
+            record=record,
+            table_name=table_name,
+            table_label=TABLE_LABELS[table_name],
+            record_label=get_record_label(record),
+            fields=detail['fields'],
+            related_sections=detail['related_sections']
+        )
+
 @app.route('/stars', methods=['GET', 'POST'])
 def starsPage():
 
