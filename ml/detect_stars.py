@@ -58,16 +58,52 @@ def gaussian_blur(image, sigma):
 
 
 def background_map(image, tile):
-    """Median of each tile, bilinearly interpolated back to full size."""
+    """Estimate background using padded tiles and bilinear interpolation."""
     h, w = image.shape
-    ny, nx = max(1, h // tile), max(1, w // tile)
-    trimmed = image[: ny * tile, : nx * tile].reshape(ny, tile, nx, tile)
-    medians = np.median(trimmed.transpose(0, 2, 1, 3).reshape(ny, nx, -1), axis=2)
-    # tile centers -> every pixel
+
+    if h == 0 or w == 0:
+        raise ValueError("Image cannot be empty.")
+
+    # Calculate the number of tiles needed, including partial edge tiles.
+    ny = max(1, math.ceil(h / tile))
+    nx = max(1, math.ceil(w / tile))
+
+    padded_h = ny * tile
+    padded_w = nx * tile
+
+    # Pad edge pixels so the image can be divided evenly.
+    padded = np.pad(
+        image,
+        ((0, padded_h - h), (0, padded_w - w)),
+        mode="edge"
+    )
+
+    # Divide the image into tiles.
+    tiles = padded.reshape(ny, tile, nx, tile)
+
+    # Calculate the median background level of each tile.
+    medians = np.median(
+        tiles.transpose(0, 2, 1, 3).reshape(ny, nx, -1),
+        axis=2
+    )
+
+    # Calculate tile-center coordinates.
     yc = (np.arange(ny) + 0.5) * tile
     xc = (np.arange(nx) + 0.5) * tile
-    rows = np.array([np.interp(np.arange(w), xc, medians[i]) for i in range(ny)])
-    return np.array([np.interp(np.arange(h), yc, rows[:, j]) for j in range(w)]).T
+
+    # Interpolate horizontally.
+    rows = np.array([
+        np.interp(np.arange(w), xc, medians[i])
+        for i in range(ny)
+    ])
+
+    # Interpolate vertically.
+    background = np.array([
+        np.interp(np.arange(h), yc, rows[:, j])
+        for j in range(w)
+    ]).T
+
+    return background
 
 
 def robust_sigma(values):

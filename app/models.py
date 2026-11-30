@@ -26,7 +26,7 @@ class User(db.Model, UserMixin):
     # create property named password for hashing convenience 
     @property
     def password(self):
-        return self.password
+        raise AttributeError("Password is write-only.")
 
     # setter for password
     # lets us use user.password = plaintext to automatically hash before storage

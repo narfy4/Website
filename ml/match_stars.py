@@ -182,18 +182,44 @@ def _apply(p, q, t, pts):
 
 
 def _nearest_pairs(pred, det, radius):
-    """One-to-one: each detection to its nearest prediction within radius."""
-    d = np.hypot(det[:, None, 0] - pred[None, :, 0], det[:, None, 1] - pred[None, :, 1])
-    pairs, used = [], set()
-    for di in np.argsort(d.min(axis=1)):
-        order = np.argsort(d[di])
-        for ci in order[:3]:
-            if d[di, ci] > radius:
+    """Match detections to predictions using one-to-one nearest neighbors."""
+
+    if len(pred) == 0 or len(det) == 0:
+        return []
+
+    distances = np.hypot(
+        det[:, None, 0] - pred[None, :, 0],
+        det[:, None, 1] - pred[None, :, 1]
+    )
+
+    pairs = []
+    used_catalog = set()
+
+    # Process detections with the closest available match first.
+    detection_order = np.argsort(distances.min(axis=1))
+
+    for detection_index in detection_order:
+        catalog_order = np.argsort(distances[detection_index])
+
+        for catalog_index in catalog_order:
+
+            distance = distances[detection_index, catalog_index]
+
+            if distance > radius:
                 break
-            if ci not in used:
-                pairs.append((int(di), int(ci), float(d[di, ci])))
-                used.add(ci)
-                break
+
+            if catalog_index in used_catalog:
+                continue
+
+            pairs.append((
+                int(detection_index),
+                int(catalog_index),
+                float(distance)
+            ))
+
+            used_catalog.add(catalog_index)
+            break
+
     return pairs
 
 

@@ -34,12 +34,12 @@ def get_stars():
     with stars_engine.connect() as conn:
         return conn.execute(
             text("""
-                SELECT hyg_id, name, right_ascension, declination
+                SELECT star_id, hyg_id, name, right_ascension, declination
                 FROM star
                 WHERE name IS NOT NULL
-                  AND right_ascension IS NOT NULL
-                  AND declination IS NOT NULL
-                  AND apparent_magnitude IS NOT NULL
+                AND right_ascension IS NOT NULL
+                AND declination IS NOT NULL
+                AND apparent_magnitude IS NOT NULL
                 ORDER BY apparent_magnitude ASC
                 LIMIT :limit
             """),
@@ -128,14 +128,15 @@ def image_exists(file_path):
         ).scalar_one_or_none() is not None
 
 
-def register_image(file_path, ra, dec):
-    """Insert image metadata into the image table."""
+def register_image(file_path, star_id, ra, dec):
+    """Insert image metadata and associate it with its catalog star."""
 
     with stars_engine.begin() as conn:
         conn.execute(
             text("""
                 INSERT INTO image (
                     file_path,
+                    star_id,
                     center_right_ascension,
                     center_declination,
                     field_of_view,
@@ -143,6 +144,7 @@ def register_image(file_path, ra, dec):
                 )
                 VALUES (
                     :file_path,
+                    :star_id,
                     :ra,
                     :dec,
                     :field_of_view,
@@ -151,6 +153,7 @@ def register_image(file_path, ra, dec):
             """),
             {
                 "file_path": file_path,
+                "star_id": star_id,
                 "ra": ra,
                 "dec": dec,
                 "field_of_view": FIELD_OF_VIEW_DEGREES,
@@ -198,7 +201,7 @@ def main():
 
             create_png(fits_path, png_path)
 
-            register_image(database_path, ra, dec)
+            register_image(database_path, star["star_id"], ra, dec)
 
             print("  Downloaded FITS and PNG.")
             downloaded += 1

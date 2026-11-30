@@ -550,7 +550,19 @@ def uploadStarImage():
         center_dec = optional_number('center_dec')
         field_of_view = optional_number('field_of_view')
     except ValueError:
-        return jsonify({'error': 'Image metadata must contain valid numbers.'}), 400
+        return jsonify({
+            'error': 'Image metadata must contain valid numbers.'
+        }), 400
+
+    # All three values are required for identification.
+    if any(value is None for value in (
+        center_ra,
+        center_dec,
+        field_of_view
+    )):
+        return jsonify({
+            'error': 'Center RA, center declination, and field of view are required.'
+        }), 400
 
     # Validate coordinate ranges
     if center_ra is not None and not 0 <= center_ra < 360:
@@ -672,8 +684,20 @@ def searchStars():
 
 @app.route('/star-images/<path:filename>')
 def starImage(filename):
-    image_directory = Path(app.root_path).parent / 'datasets' / 'star_images'
-    return send_from_directory(image_directory, filename)
+
+    from pathlib import Path
+
+    project_directory = Path(app.root_path).parent
+    reference_directory = project_directory / 'datasets' / 'star_images'
+    upload_directory = project_directory / 'datasets' / 'uploaded_star_images'
+
+    if filename.startswith('uploaded_star_images/'):
+        return send_from_directory(
+            upload_directory,
+            filename.removeprefix('uploaded_star_images/')
+        )
+
+    return send_from_directory(reference_directory, filename)
 
 @app.route('/uploaded-star-images/<path:filename>')
 @login_required

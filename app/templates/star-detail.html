@@ -28,7 +28,7 @@
 
             <div class="my-4">
                 <img
-                    src="{{ url_for('starImage', filename=image.file_path.split('/')[-1]) }}"
+                    src="{{ url_for('starImage', filename=image.file_path) }}"
                     alt="DSS image of {{ star.name }}"
                     class="img-fluid"
                     style="max-width: 600px;"
