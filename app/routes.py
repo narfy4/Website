@@ -3,7 +3,7 @@ from flask import render_template, redirect, url_for, flash, request, send_from_
 from app.models import User
 from app.forms import RegisterForm, LoginForm
 from app.f1_queries import get_f1_records
-from app.stars_queries import get_stars_records
+from app.stars_queries import get_stars_records, get_stars_display_records
 from flask_login import login_user, login_required
 from time import sleep
 from pathlib import Path
@@ -727,7 +727,6 @@ def uploadStarImage():
             )
         }), 500
 
-
 @app.route('/api/stars/search')
 @login_required
 def searchStars():
@@ -772,7 +771,6 @@ def searchStars():
         ]
 
     return jsonify({'stars': results})
-
 
 @app.route('/star-images/<path:filename>')
 def starImage(filename):
@@ -842,13 +840,11 @@ def starImage(filename):
 
     return send_from_directory(image_directory, image_filename)
 
-
 @app.route('/uploaded-star-images/<path:filename>')
 @login_required
 def uploadedStarImage(filename):
     upload_directory = Path(app.root_path).parent / 'datasets' / 'uploaded_star_images'
     return send_from_directory(upload_directory, filename)
-
 
 @app.route('/stars/<int:star_id>')
 def starDetailPage(star_id):
@@ -966,41 +962,35 @@ def starDetailPage(star_id):
             images=images
         )
 
-
 @app.route('/stars', methods=['GET', 'POST'])
 def starsPage():
 
     # column.name -> Beatufied Text
     table_names = {
-    'star' : 'Star',
-    'starsystem': 'Star System',
-    'starcatalog': 'Star Catalog',
-    'catalog': 'Catalog',
-    'planet': 'Planet',
-    'constellation': 'Constellation',
-    'spectralclass': 'Spectral Class',
-    'image': 'Image',
-    'mlmodelversion': 'ML Model Version',
-    'identificationresult': 'Identification Result',
-    'observation': 'Observation',
-    'observationstar': 'Observation Star',
-    'observatory': 'Observatory',
-    'telescope': 'Telescope'
+        'star': 'Stars',
+        'starsystem': 'Star Systems',
+        'catalog': 'Catalogs',
+        'planet': 'Planets',
+        'constellation': 'Constellations',
+        'spectralclass': 'Spectral Classes',
+        'observation': 'Observations',
+        'observatory': 'Observatories',
+        'telescope': 'Telescopes'
     }
 
     # Map for columns to display for each table
     pretty_display_columns = {
         'star': {
-            'name': 'Name',
-            'right_ascension': 'Right Ascension',
-            'declination': 'Declination',
+            'name': 'Star',
+            'right_ascension': 'Right Ascension (°)',
+            'declination': 'Declination (°)',
             'apparent_magnitude': 'Apparent Magnitude',
             'absolute_magnitude': 'Absolute Magnitude',
-            'distance': 'Distance',
-            'temperature': 'Temperature',
+            'distance': 'Distance (parsecs)',
+            'temperature': 'Surface Temperature (K)',
             'constellation_abbreviation': 'Constellation',
-            'class_code': 'Spectral Class',
-            'system_id': 'Star System ID'
+            'class_code': 'Spectral Classification',
+            'system_id': 'Star System'
         },
 
         'starsystem': {
@@ -1017,9 +1007,10 @@ def starsPage():
         },
 
         'planet': {
+            'star_id': 'Host Star',
             'planet_letter': 'Planet',
-            'mass': 'Mass',
-            'orbital_period': 'Orbital Period'
+            'mass': 'Mass (Jupiter Masses)',
+            'orbital_period': 'Orbital Period (Days)'
         },
 
         'constellation': {
@@ -1060,7 +1051,7 @@ def starsPage():
             'observation_date': 'Observation Date',
             'filter_band': 'Filter Band',
             'measured_magnitude': 'Measured Magnitude',
-            'telescope_id': 'Telescope ID'
+            'telescope_id': 'Telescope'
         },
 
         'observationstar': {
@@ -1077,7 +1068,7 @@ def starsPage():
             'name': 'Telescope',
             'aperture': 'Aperture',
             'type': 'Telescope Type',
-            'observatory_id': 'Observatory ID'
+            'observatory_id': 'Observatory'
         }
     }
 
@@ -1259,17 +1250,24 @@ def starsPage():
 
     page = max(1, page)
 
-    # retrieve data to put to HTML
-    total_records, total_pages, page, records = get_stars_records(model=model, 
-                                                               search_query=search_query, 
-                                                               search_column=search_column, 
-                                                               order_by1=order_by1, 
-                                                               sort_direction1=sort_direction1,
-                                                               order_by2=order_by2, 
-                                                               sort_direction2=sort_direction2, 
-                                                               page=page, 
-                                                               per_page=per_page
-                                                               )
+    # Retrieve the database records.
+    total_records, total_pages, page, records = get_stars_records(
+        model=model,
+        search_query=search_query,
+        search_column=search_column,
+        order_by1=order_by1,
+        sort_direction1=sort_direction1,
+        order_by2=order_by2,
+        sort_direction2=sort_direction2,
+        page=page,
+        per_page=per_page
+    )
+
+    # Convert foreign-key IDs into readable names for normal display.
+    display_records = get_stars_display_records(
+        selected_table,
+        records
+    )
 
     # INSPECTION PRINTS FOR DEVELOPMENT: REMOVE LATER
     print('\n\n========= START DEBUG STATEMENTS IN starsPage() ========')
@@ -1320,7 +1318,8 @@ def starsPage():
                            sort_direction1=sort_direction1,
                            order_by2=order_by2,
                            sort_direction2=sort_direction2,
-                           imnurd=nerdmode
+                           imnurd=nerdmode,
+                           display_records=display_records
                         )
 
     

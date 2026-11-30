@@ -265,46 +265,100 @@
                     </thead>
 
                     <tbody>
-                        {% if records %}
 
-                            {% for record in records %}
+                        {% if imnurd %}
 
-                                {% if imnurd %}
+                            {% if records %}
+
+                                {% for record in records %}
                                     <tr>
                                         {% for column in all_columns %}
                                             <td>
-                                                {% if selected_table == 'star' and column == 'name' and record.name %}
-                                                    <a href="{{ url_for('starDetailPage', star_id=record.star_id) }}">{{ record.name }}</a>
+
+                                                {% if selected_table == 'star'
+                                                      and column == 'name'
+                                                      and record.name %}
+
+                                                    <a href="{{ url_for(
+                                                        'starDetailPage',
+                                                        star_id=record.star_id
+                                                    ) }}">
+                                                        {{ record.name }}
+                                                    </a>
+
                                                 {% else %}
+
                                                     {{ record|attr(column) }}
+
                                                 {% endif %}
+
                                             </td>
                                         {% endfor %}
                                     </tr>
+                                {% endfor %}
 
-                                {% else %}
-                                    <tr>
-                                        {% for column in display_columns %}
-                                            <td>
-                                                {% if selected_table == 'star' and column == 'name' and record.name %}
-                                                    <a href="{{ url_for('starDetailPage', star_id=record.star_id) }}">{{ record.name }}</a>
-                                                {% else %}
-                                                    {{ record|attr(column) }}
-                                                {% endif %}
-                                            </td>
-                                        {% endfor %}
-                                    </tr>
+                            {% else %}
 
-                                {% endif %}
-                            {% endfor %}
+                                <tr>
+                                    <td colspan="{{ all_columns|length }}">
+                                        No records found.
+                                    </td>
+                                </tr>
+
+                            {% endif %}
 
                         {% else %}
 
-                            <tr>
-                                <td colspan="{{ all_columns|length if imnurd else display_columns|length }}">
-                                    No records found.
-                                </td>
-                            </tr>
+                            {% if display_records %}
+
+                                {% for record in display_records %}
+                                    <tr>
+                                        {% for column in display_columns %}
+                                            <td>
+
+                                                {% if selected_table == 'star'
+                                                      and column == 'name'
+                                                      and record.name %}
+
+                                                    <a href="{{ url_for(
+                                                        'starDetailPage',
+                                                        star_id=record.star_id
+                                                    ) }}">
+                                                        {{ record.name }}
+                                                    </a>
+
+                                                {% elif selected_table == 'planet'
+                                                      and column == 'star_id'
+                                                      and record.related_star_id %}
+
+                                                    <a href="{{ url_for(
+                                                        'starDetailPage',
+                                                        star_id=record.related_star_id
+                                                    ) }}">
+                                                        {{ record[column] }}
+                                                    </a>
+
+                                                {% else %}
+
+                                                    {{ record[column] }}
+
+                                                {% endif %}
+
+                                            </td>
+                                        {% endfor %}
+                                    </tr>
+                                {% endfor %}
+
+                            {% else %}
+
+                                <tr>
+                                    <td colspan="{{ display_columns|length }}">
+                                        No records found.
+                                    </td>
+                                </tr>
+
+                            {% endif %}
+
                         {% endif %}
 
                     </tbody>
