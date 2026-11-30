@@ -773,23 +773,75 @@ def searchStars():
 
     return jsonify({'stars': results})
 
+
 @app.route('/star-images/<path:filename>')
 def starImage(filename):
+    from io import BytesIO
+    import numpy as np
+    from PIL import Image
+    from flask import send_file
+    from astropy.io import fits
+    from astropy.visualization import (
+        AsinhStretch,
+        ImageNormalize,
+        PercentileInterval
+    )
+
     project_directory = Path(app.root_path).parent
     reference_directory = project_directory / 'datasets' / 'star_images'
     upload_directory = project_directory / 'datasets' / 'uploaded_star_images'
 
     if filename.startswith('uploaded_star_images/'):
-        return send_from_directory(
-            upload_directory,
-            Path(filename).name
-        )
+        image_directory = upload_directory
+    else:
+        image_directory = reference_directory
 
-    # Handles both old database paths and filenames.
-    return send_from_directory(
-        reference_directory,
-        Path(filename).name
-    )
+    image_filename = Path(filename).name
+    image_path = image_directory / image_filename
+
+    # Convert FITS images into browser-displayable PNG previews.
+    if image_path.suffix.lower() in ('.fits', '.fit'):
+        with fits.open(image_path, memmap=False) as hdul:
+            data = next(
+                (
+                    hdu.data
+                    for hdu in hdul
+                    if hdu.data is not None and hdu.data.ndim == 2
+                ),
+                None
+            )
+
+            if data is None:
+                return 'No displayable image found in FITS file.', 404
+
+            data = np.asarray(data, dtype=np.float32)
+            finite_pixels = data[np.isfinite(data)]
+
+            if finite_pixels.size == 0:
+                return 'FITS image contains no valid pixels.', 404
+
+            normalizer = ImageNormalize(
+                finite_pixels,
+                interval=PercentileInterval(99.5),
+                stretch=AsinhStretch()
+            )
+
+            normalized = np.clip(normalizer(data), 0, 1)
+            normalized = np.nan_to_num(normalized)
+            pixels = (normalized * 255).astype(np.uint8)
+
+            output = BytesIO()
+            Image.fromarray(pixels).save(output, format='PNG')
+            output.seek(0)
+
+            return send_file(
+                output,
+                mimetype='image/png',
+                download_name=f'{image_path.stem}.png'
+            )
+
+    return send_from_directory(image_directory, image_filename)
+
 
 @app.route('/uploaded-star-images/<path:filename>')
 @login_required
@@ -797,30 +849,123 @@ def uploadedStarImage(filename):
     upload_directory = Path(app.root_path).parent / 'datasets' / 'uploaded_star_images'
     return send_from_directory(upload_directory, filename)
 
+
 @app.route('/stars/<int:star_id>')
 def starDetailPage(star_id):
-
+    from sqlalchemy import or_, select
     from sqlalchemy.orm import Session
     from app.databases import stars_engine, stars_tables
 
     with Session(stars_engine) as session:
-        star = session.query(stars_tables.star).filter_by(star_id=star_id).first()
+
+        # Retrieve the requested star.
+        star = (
+            session.query(stars_tables.star)
+            .filter_by(star_id=star_id)
+            .first()
+        )
 
         if star is None:
             return 'Star not found', 404
 
-        image = (
-            session.query(stars_tables.image)
-            .filter_by(star_id=star_id)
-            .order_by(stars_tables.image.image_id.desc())
+        # Retrieve the constellation.
+        constellation = (
+            session.query(stars_tables.constellation)
+            .filter_by(
+                abbreviation=star.constellation_abbreviation
+            )
             .first()
-)
+        )
+
+        # Retrieve the detailed spectral classification.
+        spectral_class = None
+
+        if star.class_code:
+            spectral_class = (
+                session.query(stars_tables.spectralclass)
+                .filter_by(class_code=star.class_code)
+                .first()
+            )
+
+        # Retrieve the star system.
+        star_system = None
+
+        if star.system_id is not None:
+            star_system = (
+                session.query(stars_tables.starsystem)
+                .filter_by(system_id=star.system_id)
+                .first()
+            )
+
+        # Retrieve all catalog designations for this star.
+        catalog_rows = (
+            session.query(
+                stars_tables.starcatalog.designation,
+                stars_tables.catalog.name
+            )
+            .join(
+                stars_tables.catalog,
+                stars_tables.starcatalog.catalog_id
+                == stars_tables.catalog.catalog_id
+            )
+            .filter(stars_tables.starcatalog.star_id == star_id)
+            .order_by(
+                stars_tables.catalog.name,
+                stars_tables.starcatalog.designation
+            )
+            .all()
+        )
+
+        catalog_designations = [
+            {
+                'designation': designation,
+                'catalog_name': catalog_name
+            }
+            for designation, catalog_name in catalog_rows
+        ]
+
+        # Retrieve planets orbiting this star.
+        planets = (
+            session.query(stars_tables.planet)
+            .filter_by(star_id=star_id)
+            .order_by(stars_tables.planet.planet_letter)
+            .all()
+        )
+
+        # Find images directly associated with this star OR images
+        # where this star appears in an identification result.
+        identified_image_ids = select(
+            stars_tables.identificationresult.image_id
+        ).where(
+            stars_tables.identificationresult.star_id == star_id
+        )
+
+        images = (
+            session.query(stars_tables.image)
+            .filter(
+                or_(
+                    stars_tables.image.star_id == star_id,
+                    stars_tables.image.image_id.in_(identified_image_ids)
+                )
+            )
+            .order_by(
+                stars_tables.image.upload_time.desc(),
+                stars_tables.image.image_id.desc()
+            )
+            .all()
+        )
 
         return render_template(
             'star-detail.html',
             star=star,
-            image=image
+            constellation=constellation,
+            spectral_class=spectral_class,
+            star_system=star_system,
+            catalog_designations=catalog_designations,
+            planets=planets,
+            images=images
         )
+
 
 @app.route('/stars', methods=['GET', 'POST'])
 def starsPage():
@@ -883,6 +1028,7 @@ def starsPage():
         },
 
         'spectralclass': {
+            'class_code': 'Class Code',
             'temperature_range': 'Temperature Range',
             'typical_color': 'Typical Color'
         },

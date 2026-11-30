@@ -1,3 +1,4 @@
+
 {% extends 'template.html' %}
 
 {% block title %}
@@ -5,7 +6,60 @@
 {% endblock %}
 
 {% block css %}
-    <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename='css/stars-style.css') }}">
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/stars-style.css') }}">
+
+    <style>
+        .star-detail-section {
+            background: white;
+            border: 1px solid #d8c9e8;
+            border-radius: 10px;
+            padding: 22px;
+            margin-bottom: 24px;
+        }
+
+        .star-detail-section h2 {
+            color: #483d8b;
+            border-bottom: 2px solid #d8c9e8;
+            padding-bottom: 10px;
+            margin-bottom: 18px;
+        }
+
+        .star-information th {
+            width: 35%;
+            color: #483d8b;
+        }
+
+        .star-gallery {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 18px;
+        }
+
+        .star-gallery-card {
+            border: 1px solid #d8c9e8;
+            border-radius: 8px;
+            padding: 12px;
+            background: #fff;
+        }
+
+        .star-gallery-card img {
+            width: 100%;
+            height: 220px;
+            object-fit: contain;
+            background: #171321;
+            border-radius: 5px;
+        }
+
+        .star-gallery-card p {
+            margin: 8px 0 0;
+            font-size: 13px;
+        }
+
+        .star-detail-section .table {
+            margin-bottom: 0;
+        }
+    </style>
 {% endblock %}
 
 {% block navLinks %}
@@ -16,79 +70,333 @@
 {% endblock %}
 
 {% block content %}
-    <div class="container mt-4">
+<div class="container mt-4 mb-5">
 
-        <a href="{{ url_for('starsPage') }}" class="btn btn-secondary mb-3">
-            Back to Astronomy Database
-        </a>
+    <a href="{{ url_for('starsPage') }}"
+       class="btn btn-secondary mb-3">
+        Back to Astronomy Database
+    </a>
 
+    <div class="mb-4">
         <h1>{{ star.name or 'Unnamed Star' }}</h1>
 
-        {% if image %}
+        <p class="text-muted">
+            {% if constellation %}
+                {{ constellation.name }}
+            {% else %}
+                Constellation {{ star.constellation_abbreviation }}
+            {% endif %}
 
-            <div class="my-4">
-                <img
-                    src="{{ url_for('starImage', filename=image.file_path) }}"
-                    alt="DSS image of {{ star.name }}"
-                    class="img-fluid"
-                    style="max-width: 600px;"
-                >
-                <p class="text-muted mt-2">
-                    Digitized Sky Survey image
-                </p>
+            {% if star.class_code %}
+                | {{ star.class_code }}
+            {% endif %}
+        </p>
+    </div>
+
+    <!-- IMAGE GALLERY -->
+    <section class="star-detail-section">
+        <h2>Images</h2>
+
+        {% if images %}
+
+            <div class="star-gallery">
+
+                {% for image in images[:3] %}
+                    <div class="star-gallery-card">
+
+                        <img
+                            src="{{ url_for('starImage', filename=image.file_path) }}"
+                            alt="{{ star.name }} astronomical image"
+                            loading="lazy"
+                        >
+
+                        <p>
+                            {% if image.file_path.startswith('uploaded_star_images/') %}
+                                <strong>User Upload</strong>
+                            {% else %}
+                                <strong>Reference Image</strong>
+                            {% endif %}
+                        </p>
+
+                        <p class="text-muted">
+                            Image ID: {{ image.image_id }}
+                        </p>
+
+                        {% if image.upload_time %}
+                            <p class="text-muted">
+                                {{ image.upload_time }}
+                            </p>
+                        {% endif %}
+
+                    </div>
+                {% endfor %}
+
+            </div>
+
+            {% if images|length > 3 %}
+                <details class="mt-4">
+                    <summary class="btn btn-outline-primary">
+                        Show {{ images|length - 3 }} More Images
+                    </summary>
+
+                    <div class="star-gallery mt-3">
+
+                        {% for image in images[3:] %}
+                            <div class="star-gallery-card">
+
+                                <img
+                                    src="{{ url_for('starImage', filename=image.file_path) }}"
+                                    alt="{{ star.name }} astronomical image"
+                                    loading="lazy"
+                                >
+
+                                <p>
+                                    {% if image.file_path.startswith('uploaded_star_images/') %}
+                                        <strong>User Upload</strong>
+                                    {% else %}
+                                        <strong>Reference Image</strong>
+                                    {% endif %}
+                                </p>
+
+                                <p class="text-muted">
+                                    Image ID: {{ image.image_id }}
+                                </p>
+
+                                {% if image.upload_time %}
+                                    <p class="text-muted">
+                                        {{ image.upload_time }}
+                                    </p>
+                                {% endif %}
+
+                            </div>
+                        {% endfor %}
+
+                    </div>
+                </details>
+            {% endif %}
+
+        {% else %}
+
+            <p>No images are currently associated with this star.</p>
+
+        {% endif %}
+    </section>
+
+    <!-- PHYSICAL INFORMATION -->
+    <section class="star-detail-section">
+        <h2>Physical Properties</h2>
+
+        <table class="table table-striped star-information">
+            <tbody>
+
+                <tr>
+                    <th>HYG Catalog ID</th>
+                    <td>{{ star.hyg_id if star.hyg_id is not none else 'Unknown' }}</td>
+                </tr>
+
+                <tr>
+                    <th>Apparent Magnitude</th>
+                    <td>
+                        {{ '%.2f'|format(star.apparent_magnitude) if star.apparent_magnitude is not none else 'Unknown' }}
+                    </td>
+                </tr>
+
+                <tr>
+                    <th>Absolute Magnitude</th>
+                    <td>
+                        {{ '%.2f'|format(star.absolute_magnitude) if star.absolute_magnitude is not none else 'Unknown' }}
+                    </td>
+                </tr>
+
+                <tr>
+                    <th>Distance</th>
+                    <td>
+                        {{ '%.2f parsecs'|format(star.distance) if star.distance is not none else 'Unknown' }}
+                    </td>
+                </tr>
+
+                <tr>
+                    <th>Surface Temperature</th>
+                    <td>
+                        {{ star.temperature|string + ' K' if star.temperature is not none else 'Unknown' }}
+                    </td>
+                </tr>
+
+                <tr>
+                    <th>Spectral Classification</th>
+                    <td>{{ star.class_code or 'Unknown' }}</td>
+                </tr>
+
+                {% if spectral_class %}
+                    <tr>
+                        <th>Temperature Range</th>
+                        <td>{{ spectral_class.temperature_range or 'Unknown' }}</td>
+                    </tr>
+
+                    <tr>
+                        <th>Typical Color</th>
+                        <td>{{ spectral_class.typical_color or 'Unknown' }}</td>
+                    </tr>
+                {% endif %}
+
+            </tbody>
+        </table>
+    </section>
+
+    <!-- POSITION -->
+    <section class="star-detail-section">
+        <h2>Position in the Sky</h2>
+
+        <table class="table table-striped star-information">
+            <tbody>
+
+                <tr>
+                    <th>Right Ascension</th>
+                    <td>
+                        {{ '%.6f°'|format(star.right_ascension) if star.right_ascension is not none else 'Unknown' }}
+                    </td>
+                </tr>
+
+                <tr>
+                    <th>Declination</th>
+                    <td>
+                        {{ '%.6f°'|format(star.declination) if star.declination is not none else 'Unknown' }}
+                    </td>
+                </tr>
+
+                <tr>
+                    <th>Constellation</th>
+                    <td>
+                        {% if constellation %}
+                            {{ constellation.name }}
+                            ({{ constellation.abbreviation }})
+                        {% else %}
+                            {{ star.constellation_abbreviation }}
+                        {% endif %}
+                    </td>
+                </tr>
+
+                {% if constellation and constellation.area is not none %}
+                    <tr>
+                        <th>Constellation Area</th>
+                        <td>{{ '%.3f square degrees'|format(constellation.area) }}</td>
+                    </tr>
+                {% endif %}
+
+            </tbody>
+        </table>
+    </section>
+
+    <!-- STAR SYSTEM -->
+    <section class="star-detail-section">
+        <h2>Star System</h2>
+
+        {% if star_system %}
+
+            <table class="table table-striped star-information">
+                <tbody>
+                    <tr>
+                        <th>System Name</th>
+                        <td>
+                            {{ star_system.name or 'Unnamed Star System' }}
+                        </td>
+                    </tr>
+
+                    <tr>
+                        <th>System ID</th>
+                        <td>{{ star_system.system_id }}</td>
+                    </tr>
+                </tbody>
+            </table>
+
+        {% else %}
+
+            <p>No star system is currently associated with this star.</p>
+
+        {% endif %}
+    </section>
+
+    <!-- CATALOG DESIGNATIONS -->
+    <section class="star-detail-section">
+        <h2>Catalog Designations</h2>
+
+        {% if catalog_designations %}
+
+            <div class="table-responsive">
+                <table class="table table-striped">
+                    <thead>
+                        <tr>
+                            <th>Catalog</th>
+                            <th>Designation</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for item in catalog_designations %}
+                            <tr>
+                                <td>{{ item.catalog_name }}</td>
+                                <td>{{ item.designation }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
             </div>
 
         {% else %}
 
-            <p>No reference image is available for this star.</p>
+            <p>No additional catalog designations are available.</p>
 
         {% endif %}
+    </section>
 
-        <h2>Star Information</h2>
+    <!-- PLANETS -->
+    <section class="star-detail-section">
+        <h2>Known Planets</h2>
 
-        <table class="table table-striped">
+        {% if planets %}
 
-            <tbody>
+            <div class="table-responsive">
+                <table class="table table-striped">
+                    <thead>
+                        <tr>
+                            <th>Planet</th>
+                            <th>Mass</th>
+                            <th>Orbital Period</th>
+                        </tr>
+                    </thead>
 
-                <tr>
-                    <th>HYG ID</th>
-                    <td>{{ star.hyg_id }}</td>
-                </tr>
-                <tr>
-                    <th>Right Ascension</th>
-                    <td>{{ star.right_ascension }}</td>
-                </tr>
-                <tr>
-                    <th>Declination</th>
-                    <td>{{ star.declination }}</td>
-                </tr>
-                <tr>
-                    <th>Apparent Magnitude</th>
-                    <td>{{ star.apparent_magnitude }}</td>
-                </tr>
-                <tr>
-                    <th>Absolute Magnitude</th>
-                    <td>{{ star.absolute_magnitude }}</td>
-                </tr>
-                <tr>
-                    <th>Distance</th>
-                    <td>{{ star.distance }}</td>
-                </tr>
-                <tr>
-                    <th>Temperature</th>
-                    <td>{{ star.temperature }}</td>
-                </tr>
-                <tr>
-                    <th>Spectral Class</th>
-                    <td>{{ star.class_code }}</td>
-                </tr>
-                <tr>
-                    <th>Constellation</th>
-                    <td>{{ star.constellation_abbreviation }}</td>
-                </tr>
+                    <tbody>
+                        {% for planet in planets %}
+                            <tr>
+                                <td>Planet {{ planet.planet_letter }}</td>
 
-            </tbody>
+                                <td>
+                                    {% if planet.mass is not none %}
+                                        {{ '%.4f Jupiter masses'|format(planet.mass) }}
+                                    {% else %}
+                                        Unknown
+                                    {% endif %}
+                                </td>
 
-        </table>
-    </div>
+                                <td>
+                                    {% if planet.orbital_period is not none %}
+                                        {{ '%.3f days'|format(planet.orbital_period) }}
+                                    {% else %}
+                                        Unknown
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+        {% else %}
+
+            <p>No known planets are currently recorded for this star.</p>
+
+        {% endif %}
+    </section>
+
+</div>
 {% endblock %}
