@@ -400,7 +400,11 @@ def identify_upload(session, image_record, image_path,
     session.commit()
 
     # Get HYG IDs for the brightest identified stars.
-    top = sorted(named, key=lambda match: match["magnitude"])[:20]
+    top = sorted(
+        named,
+        key=lambda match: match["magnitude"]
+    )[:20]
+
     hyg = {}
 
     if top:
@@ -416,7 +420,7 @@ def identify_upload(session, image_record, image_path,
         ):
             hyg[star_id] = hyg_id
 
-    return {
+    response = {
         "status": "solved",
         "model": f"{model_name} v{model_version}",
         "detections": detections_count,
@@ -437,3 +441,8 @@ def identify_upload(session, image_record, image_path,
             "y": round(match["y"] / scale, 1),
         } for match in top],
     }
+
+    # Commit only after identification and response preparation succeed.
+    session.commit()
+
+    return response

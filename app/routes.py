@@ -629,17 +629,21 @@ def uploadStarImage():
     image_path = upload_directory / filename
     relative_path = f'uploaded_star_images/{filename}'
 
+
     try:
         with Session(stars_engine) as session:
-            star = session.query(stars_tables.star).filter_by(star_id=star_id).first()
+            star = (
+                session.query(stars_tables.star)
+                .filter_by(star_id=star_id)
+                .first()
+            )
 
             if not star:
-                return jsonify({'error': 'Selected star does not exist.'}), 404
+                return jsonify({
+                    'error': 'Selected star does not exist.'
+                }), 404
 
-            # Save the uploaded image
-            image_path.write_bytes(file_bytes)
-
-            # Create the database record
+            # Create the database record without committing it.
             image_record = stars_tables.image(
                 file_path=relative_path,
                 center_right_ascension=center_ra,
@@ -649,37 +653,80 @@ def uploadStarImage():
             )
 
             session.add(image_record)
-            session.commit()
+            session.flush()
 
-            # Star identification (ML step). A failure here must not undo
-            # the upload, so it is reported in the response instead.
+            # Temporarily save the file for identification.
+            image_path.write_bytes(file_bytes)
+
             try:
                 from app.identification import identify_upload
-                identification = identify_upload(session, image_record, image_path,
-                                                 center_ra, center_dec, field_of_view)
+
+                identification = identify_upload(
+                    session,
+                    image_record,
+                    image_path,
+                    center_ra,
+                    center_dec,
+                    field_of_view
+                )
+
+                # Only successfully identified images are retained.
+                if identification.get('status') != 'solved':
+                    session.rollback()
+                    image_path.unlink(missing_ok=True)
+
+                    return jsonify({
+                        'error': identification.get(
+                            'message',
+                            'The image could not be identified.'
+                        ),
+                        'identification': identification
+                    }), 422
+
             except Exception as error:
                 session.rollback()
-                app.logger.exception('Star identification failed.')
-                identification = {'status': 'error',
-                                  'message': 'Star identification failed on this image.'}
-                if app.debug:  # show the cause while developing
-                    identification['detail'] = f'{type(error).__name__}: {error}'
+                image_path.unlink(missing_ok=True)
+
+                app.logger.exception(
+                    'Star identification failed.'
+                )
+
+                response = {
+                    'error': (
+                        'The image could not be identified '
+                        'and was not uploaded.'
+                    )
+                }
+
+                if app.debug:
+                    response['detail'] = (
+                        f'{type(error).__name__}: {error}'
+                    )
+
+                return jsonify(response), 500
 
             return jsonify({
-                'message': 'Image uploaded successfully.',
+                'message': 'Image uploaded and identified successfully.',
                 'image_id': image_record.image_id,
                 'file_path': relative_path,
                 'identification': identification
             }), 201
 
     except Exception:
-        # Remove the saved file if the database operation fails
         if image_path.exists():
             image_path.unlink()
 
-        app.logger.exception('Star image upload failed.')
+        app.logger.exception(
+            'Star image upload failed.'
+        )
 
-        return jsonify({'error': 'An error occurred while saving the image.'}), 500
+        return jsonify({
+            'error': (
+                'The image could not be identified '
+                'and was not uploaded.'
+            )
+        }), 500
+
 
 @app.route('/api/stars/search')
 @login_required
@@ -1087,25 +1134,25 @@ def starsPage():
     print(f'selected_table:   {selected_table}')
     print(f'\nCOLUMN NAMES FOR {selected_table.upper()}:\n')
     for k, v in all_columns.items():
-        print(f'{k.ljust(20, ".")} {v}')
+        print(f'{k.ljust(25, ".")} {v}')
 
-    print(f'\n{"search_query: ".ljust(25, ".")} "{search_query}"')
-    print(f'{"search_column: ".ljust(25, ".")} {search_column}')
-    print(f'{"order_by1: ".ljust(25, ".")} {order_by1}')
-    print(f'{"sort_direction1:".ljust(25, ".")} {sort_direction1}')
-    print(f'{"order_by2: ".ljust(25, ".")} {order_by2}')
-    print(f'{"sort_direction2: ".ljust(25, ".")} {sort_direction2}')
-    print(f'{"primary_key: ".ljust(25, ".")} {primary_key}\n')
+    print(f'\n{"search_query".ljust(25, ".")} "{search_query}"')
+    print(f'{"search_column".ljust(25, ".")} {search_column}')
+    print(f'{"order_by1".ljust(25, ".")} {order_by1}')
+    print(f'{"sort_direction1".ljust(25, ".")} {sort_direction1}')
+    print(f'{"order_by2".ljust(25, ".")} {order_by2}')
+    print(f'{"sort_direction2".ljust(25, ".")} {sort_direction2}')
+    print(f'{"primary_key".ljust(25, ".")} {primary_key}\n')
 
     print(f'{"display_columns.items(): ".ljust(25, ".")} {display_columns.items()}\n')
 
     print(f'{"all_columns.items(): ".ljust(25, ".")} {all_columns.items()}\n')
 
-    print(f'{"page: ".ljust(25, ".")} {page}')
-    print(f'{"per_page: ".ljust(25, ".")} {per_page}')
-    print(f'{"total_pages: ".ljust(25, ".")} {total_pages}')
-    print(f'{"total_records: ".ljust(25, ".")} {total_records}')
-    print(f'{"Nerd Mode?: ".ljust(25, ".")} {nerdmode}')
+    print(f'{"page".ljust(25, ".")} {page}')
+    print(f'{"per_page".ljust(25, ".")} {per_page}')
+    print(f'{"total_pages".ljust(25, ".")} {total_pages}')
+    print(f'{"total_records".ljust(25, ".")} {total_records}')
+    print(f'{"Nerd Mode".ljust(25, ".")} {nerdmode}')
 
     print('\n========= END DEBUG STATEMENTS IN starsPage() ========\n')
 
