@@ -270,6 +270,256 @@ def _identify_fits(image_path, catalog, selected_star_id):
     }
 
 
+def _load_comparison_pixels(image_path):
+    """Load a FITS or raster image as a two-dimensional float array."""
+    image_path = Path(image_path)
+
+    if image_path.suffix.lower() in {".fits", ".fit"}:
+        from astropy.io import fits
+
+        with fits.open(image_path, memmap=False) as hdul:
+            image_hdu = next(
+                (
+                    hdu for hdu in hdul
+                    if hdu.data is not None and hdu.data.ndim == 2
+                ),
+                None
+            )
+
+            if image_hdu is None:
+                return None
+
+            pixels = np.asarray(image_hdu.data, dtype=np.float32)
+    else:
+        with Image.open(image_path) as source:
+            pixels = np.asarray(
+                ImageOps.exif_transpose(source).convert("L"),
+                dtype=np.float32
+            )
+
+    if pixels.ndim != 2:
+        return None
+
+    finite = np.isfinite(pixels)
+
+    if not finite.any():
+        return None
+
+    background = float(np.median(pixels[finite]))
+    pixels[~finite] = background
+
+    return pixels
+
+
+def _star_radial_profile(pixels, x, y, radius=12, bins=16):
+    """
+    Build a flux-normalized radial brightness profile around one detected star.
+
+    This describes image morphology; it is not a unique fingerprint of a star.
+    """
+    if pixels is None or pixels.ndim != 2:
+        return None
+
+    height, width = pixels.shape
+    center_x = int(round(float(x)))
+    center_y = int(round(float(y)))
+
+    if not (0 <= center_x < width and 0 <= center_y < height):
+        return None
+
+    padded = np.pad(
+        pixels,
+        ((radius, radius), (radius, radius)),
+        mode="edge"
+    )
+
+    padded_x = center_x + radius
+    padded_y = center_y + radius
+
+    patch = padded[
+        padded_y - radius:padded_y + radius + 1,
+        padded_x - radius:padded_x + radius + 1
+    ]
+
+    yy, xx = np.indices(patch.shape)
+    distances = np.sqrt(
+        (xx - radius) ** 2 + (yy - radius) ** 2
+    )
+
+    outer_pixels = patch[distances >= radius * 0.75]
+
+    if outer_pixels.size == 0:
+        return None
+
+    background = float(np.median(outer_pixels))
+    signal = np.clip(patch - background, 0.0, None)
+
+    edges = np.linspace(0.0, radius + 1e-6, bins + 1)
+    profile = np.zeros(bins, dtype=np.float32)
+
+    for index in range(bins):
+        annulus = (
+            (distances >= edges[index]) &
+            (distances < edges[index + 1])
+        )
+
+        values = signal[annulus]
+
+        if values.size:
+            profile[index] = float(np.mean(values))
+
+    total = float(np.sum(profile))
+
+    if not np.isfinite(total) or total <= 0:
+        return None
+
+    return profile / total
+
+
+def _compare_with_prior_uploads(
+    session,
+    image_record,
+    image_path,
+    selected_x,
+    selected_y,
+    limit=25
+):
+    """
+    Compare the selected star's radial profile with prior successful uploads
+    of that same catalog star. Missing/deleted reference files are ignored.
+    """
+    result = {
+        "status": "no_reference_images",
+        "method": "normalized_radial_brightness_profile",
+        "compared_images": 0,
+        "best_similarity_percent": None,
+        "references": []
+    }
+
+    try:
+        current_pixels = _load_comparison_pixels(image_path)
+        current_profile = _star_radial_profile(
+            current_pixels,
+            selected_x,
+            selected_y
+        )
+
+        if current_profile is None:
+            result["status"] = "unavailable"
+            result["message"] = (
+                "Could not extract a usable brightness profile "
+                "from the uploaded image."
+            )
+            return result
+
+        image_model = stars_tables.image
+        identification_model = stars_tables.identificationresult
+
+        prior_uploads = (
+            session.query(
+                image_model.image_id,
+                image_model.file_path,
+                identification_model.x_position,
+                identification_model.y_position
+            )
+            .join(
+                identification_model,
+                identification_model.image_id == image_model.image_id
+            )
+            .filter(
+                image_model.star_id == image_record.star_id,
+                identification_model.star_id == image_record.star_id,
+                image_model.file_path.like("uploaded_star_images/%"),
+                image_model.image_id != image_record.image_id
+            )
+            .order_by(image_model.image_id.desc())
+            .limit(limit)
+            .all()
+        )
+
+        dataset_root = Path(image_path).parent.parent.resolve()
+        comparisons = []
+
+        for prior in prior_uploads:
+            if not prior.file_path:
+                continue
+
+            reference_path = (
+                dataset_root / prior.file_path
+            ).resolve()
+
+            # Only read files inside the dataset directory.
+            if not reference_path.is_relative_to(dataset_root):
+                continue
+
+            # The user may have deleted old files without deleting DB rows.
+            if not reference_path.is_file():
+                continue
+
+            reference_pixels = _load_comparison_pixels(reference_path)
+            reference_profile = _star_radial_profile(
+                reference_pixels,
+                prior.x_position,
+                prior.y_position
+            )
+
+            if reference_profile is None:
+                continue
+
+            denominator = (
+                float(np.linalg.norm(current_profile)) *
+                float(np.linalg.norm(reference_profile))
+            )
+
+            if denominator <= 0:
+                continue
+
+            similarity = float(
+                np.clip(
+                    np.dot(current_profile, reference_profile) / denominator,
+                    0.0,
+                    1.0
+                )
+            )
+
+            comparisons.append({
+                "image_id": int(prior.image_id),
+                "similarity_percent": round(similarity * 100.0, 1)
+            })
+
+        comparisons.sort(
+            key=lambda item: item["similarity_percent"],
+            reverse=True
+        )
+
+        if comparisons:
+            result.update({
+                "status": "compared",
+                "compared_images": len(comparisons),
+                "best_similarity_percent": (
+                    comparisons[0]["similarity_percent"]
+                ),
+                "references": comparisons[:5]
+            })
+
+        return result
+
+    except Exception:
+        # Reference comparison must never reject an otherwise valid
+        # catalog/WCS identification.
+        import logging
+        logging.getLogger(__name__).exception(
+            "Reference-image comparison failed."
+        )
+
+        result["status"] = "unavailable"
+        result["message"] = (
+            "The image was identified, but reference comparison "
+            "could not be completed."
+        )
+        return result
+
+
 def identify_upload(session, image_record, image_path,
                     center_ra, center_dec, field_of_view):
     """Identify an uploaded image and save its matched stars."""
@@ -397,8 +647,6 @@ def identify_upload(session, image_record, image_path,
     image_record.center_declination = solution["center_dec"]
     image_record.field_of_view = solution["fov_deg"]
 
-    session.commit()
-
     # Get HYG IDs for the brightest identified stars.
     top = sorted(
         named,
@@ -420,6 +668,19 @@ def identify_upload(session, image_record, image_path,
         ):
             hyg[star_id] = hyg_id
 
+    selected_match = next(
+        match for match in named
+        if match["star_id"] == image_record.star_id
+    )
+
+    reference_comparison = _compare_with_prior_uploads(
+        session,
+        image_record,
+        image_path,
+        selected_match["x"] / scale,
+        selected_match["y"] / scale
+    )
+
     response = {
         "status": "solved",
         "model": f"{model_name} v{model_version}",
@@ -431,6 +692,7 @@ def identify_upload(session, image_record, image_path,
             2
         ),
         "solution": solution,
+        "reference_comparison": reference_comparison,
         "stars": [{
             "star_id": match["star_id"],
             "hyg_id": hyg.get(match["star_id"]),
