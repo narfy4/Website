@@ -223,12 +223,19 @@ def _nearest_pairs(pred, det, radius):
     return pairs
 
 
-def _search(det_plane, cat_plane, cat_order, s):
+def _search(det_plane, cat_plane, cat_order, s, anchor_index=None):
     """RANSAC-style search over pairs of bright stars.
     Returns the best few guesses as (p, q, t, score), best first."""
-    nd = min(s["hyp_detections"], len(det_plane))
+    cat_order = list(cat_order)
     nc = min(s["hyp_catalog"], len(cat_order))
-    D = det_plane[:nd]
+
+    # Always include the selected star in the candidate pairs.
+    if anchor_index is not None and anchor_index not in cat_order[:nc]:
+        cat_order = cat_order[:max(0, nc - 1)] + [anchor_index] + cat_order[max(0, nc - 1):]
+
+    nc = min(s["hyp_catalog"], len(cat_order))
+    D = det_plane[:min(s["hyp_detections"], len(det_plane))]
+    nd = len(D)
     C = cat_plane[cat_order[:nc]]
     score_det = det_plane[: s["score_points"]]
     score_cat = cat_plane[cat_order[: s["score_points"] * 2]]
@@ -268,8 +275,24 @@ def _search(det_plane, cat_plane, cat_order, s):
         dy = py[:, :, None] - score_det[None, None, :, 1]
         all_hits[sl] = ((dx * dx + dy * dy) < r2).any(axis=1).sum(axis=1)  # detections explained
 
+    # Reject transformations that do not place the selected star
+    # close to an actual detected star.
+    if anchor_index is not None:
+        anchor = cat_plane[anchor_index]
+        anchor_x = p * anchor[0] - q * anchor[1] + tx
+        anchor_y = q * anchor[0] + p * anchor[1] + ty
+
+        anchor_distances = np.hypot(
+            det_plane[None, :, 0] - anchor_x[:, None],
+            det_plane[None, :, 1] - anchor_y[:, None]
+        )
+
+        anchor_tolerance = max(s["score_radius_px"], 6.0)
+        all_hits[anchor_distances.min(axis=1) > anchor_tolerance] = 0
+
     # keep the best few guesses that are genuinely different from each other
     guesses = []
+
     for i in np.argsort(-all_hits):
         if len(guesses) >= s["guesses_to_try"] or all_hits[i] < s["min_matches"]:
             break
@@ -281,7 +304,8 @@ def _search(det_plane, cat_plane, cat_order, s):
     return guesses
 
 
-def identify(detections, width, height, center_ra, center_dec, fov_deg, catalog, settings=None):
+def identify(detections, width, height, center_ra, center_dec, fov_deg,
+             catalog, settings=None, anchor_star_id=None):
     """Solve the image and name its stars.
 
     detections: list of dicts with x, y, flux (from detect_stars), any order.
@@ -300,8 +324,25 @@ def identify(detections, width, height, center_ra, center_dec, fov_deg, catalog,
 
     # --- 1+2: rough guess around the given center -------------------------
     idx = _stars_near(catalog, center_ra, center_dec, half_diag + s["center_margin_deg"])
+
+    anchor_local_idx = None
+    if anchor_star_id is not None:
+        anchor_matches = np.flatnonzero(catalog.star_id == anchor_star_id)
+
+        if len(anchor_matches) == 0:
+            return {"solved": False, "reason": "selected star is missing from the catalog", "matches": []}
+
+        anchor_catalog_idx = int(anchor_matches[0])
+
+        # Include the selected star even if the rough center excluded it.
+        if anchor_catalog_idx not in idx:
+            idx = np.append(idx, anchor_catalog_idx)
+
+        anchor_local_idx = int(np.flatnonzero(idx == anchor_catalog_idx)[0])
+
     if len(idx) < s["min_matches"]:
         return {"solved": False, "reason": "too few catalog stars near that position", "matches": []}
+
     xi, eta = _standard_coords(catalog, idx, center_ra, center_dec)
     cat_plane = np.stack([-xi * focal0, eta * focal0], axis=1)
     # Guesses are built from the brightest catalog stars that could be in the
@@ -313,6 +354,10 @@ def identify(detections, width, height, center_ra, center_dec, fov_deg, catalog,
         half_w = (width / 2) * s["scale_tolerance"] + extra
         half_h = (height / 2) * s["scale_tolerance"] + extra
         inside = np.nonzero((np.abs(cat_plane[:, 0]) < half_w) & (np.abs(cat_plane[:, 1]) < half_h))[0]
+
+        if anchor_local_idx is not None:
+            inside = np.unique(np.append(inside, anchor_local_idx))
+
         return inside[np.argsort(catalog.mag[idx][inside])]
 
     # Turn a guess into a sky solution: true center, rotation, focal length.
@@ -381,7 +426,13 @@ def identify(detections, width, height, center_ra, center_dec, fov_deg, catalog,
     n_bright = min(30, len(dets))
     best, any_guess = None, False
     for margin in s["search_margins_deg"]:
-        guesses = _search(det_plane, cat_plane, candidate_order(margin), s)
+        guesses = _search(
+            det_plane,
+            cat_plane,
+            candidate_order(margin),
+            s,
+            anchor_index=anchor_local_idx
+        )
         any_guess = any_guess or bool(guesses)
         for p, q, t, _ in guesses:
             refined = refine(p, q, t)

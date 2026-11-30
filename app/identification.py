@@ -61,15 +61,44 @@ def identify_upload(session, image_record, image_path, center_ra, center_dec, fi
     height, width = pixels.shape
 
     detections = detect_stars(pixels)
-    result = identify(detections, width, height, center_ra, center_dec, field_of_view, get_catalog())
+    result = identify(
+        detections,
+        width,
+        height,
+        center_ra,
+        center_dec,
+        field_of_view,
+        get_catalog(),
+        anchor_star_id=image_record.star_id
+    )
     if not result["solved"]:
         return {"status": "not_solved", "detections": len(detections),
                 "message": f"Found {len(detections)} stars but could not match them to the "
                            f"catalog ({result['reason']}). Check the center and field of view; "
                            f"this works on wide-field night-sky photos (about 10-90 degrees)."}
 
-    model = _get_model_version(session)
     named = [m for m in result["matches"] if m["star_id"] is not None]
+
+    # The selected star must be present in the solved image.
+    selected_star_id = image_record.star_id
+    selected_star_found = any(
+        match["star_id"] == selected_star_id
+        for match in named
+    )
+
+    if not selected_star_found:
+        return {
+            "status": "not_solved",
+            "detections": len(detections),
+            "identified": len(named),
+            "message": (
+                "The image pattern was matched, but the selected star "
+                "was not found. The identification was rejected. "
+                "Check the image center, field of view, and selected star."
+            )
+        }
+
+    model = _get_model_version(session)
     rows = [{
         "image_id": image_record.image_id,
         "model_version_id": model.model_version_id,
