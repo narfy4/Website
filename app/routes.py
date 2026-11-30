@@ -522,38 +522,60 @@ def uploadStarImage():
     if extension not in allowed_extensions:
         return jsonify({'error': 'Unsupported image format.'}), 400
 
+    # Read the uploaded file into memory so validation
+    # cannot close Flask's original upload stream.
+    file_bytes = uploaded_file.read()
+
     # Validate file size (10 MB maximum)
-    uploaded_file.seek(0, 2)
-    file_size = uploaded_file.tell()
-    uploaded_file.seek(0)
+    file_size = len(file_bytes)
 
     if file_size == 0 or file_size > 10 * 1024 * 1024:
-        return jsonify({'error': 'Image must smaller than 10 MB.'}), 400
+        return jsonify({
+            'error': 'Image must be smaller than 10 MB.'
+        }), 400
 
     # Verify FITS files with Astropy and ordinary images with Pillow.
     try:
+        import io
+
         if is_fits:
             from astropy.io import fits
 
-            with fits.open(uploaded_file, memmap=False) as hdul:
+            with fits.open(
+                io.BytesIO(file_bytes),
+                memmap=False
+            ) as hdul:
+
                 valid_image = any(
                     hdu.data is not None and hdu.data.ndim == 2
                     for hdu in hdul
                 )
 
                 if not valid_image:
-                    raise ValueError("No two-dimensional image found.")
+                    raise ValueError(
+                        "No two-dimensional image found in the FITS file."
+                    )
 
         else:
-            image = Image.open(uploaded_file)
+            image = Image.open(io.BytesIO(file_bytes))
             image.verify()
 
-        uploaded_file.seek(0)
+    except Exception as error:
+        app.logger.exception(
+            "Image validation failed for %s",
+            uploaded_file.filename
+        )
 
-    except Exception:
-        return jsonify({
+        response = {
             'error': 'The uploaded file is not a valid supported image.'
-        }), 400
+        }
+
+        if app.debug:
+            response['detail'] = (
+                f'{type(error).__name__}: {error}'
+            )
+
+        return jsonify(response), 400
 
     # Validate the selected star
     try:
@@ -615,7 +637,7 @@ def uploadStarImage():
                 return jsonify({'error': 'Selected star does not exist.'}), 404
 
             # Save the uploaded image
-            uploaded_file.save(image_path)
+            image_path.write_bytes(file_bytes)
 
             # Create the database record
             image_record = stars_tables.image(
