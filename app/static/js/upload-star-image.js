@@ -222,6 +222,11 @@ starSearch.addEventListener('input', function () {
 
             const data = await response.json();
 
+            // Ignore results from an outdated search.
+            if (searchTerm !== starSearch.value.trim()) {
+                return;
+            }
+
             displayStarSearchResults(data.stars);
 
         } catch (error) {
