@@ -185,7 +185,7 @@ def main():
         fits_path = OUTPUT_DIRECTORY / f"{filename}.fits"
         png_path = OUTPUT_DIRECTORY / f"{filename}.png"
 
-        database_path = png_path.as_posix()
+        database_path = png_path.name
 
         print(f"[{index}/{len(stars)}] {name}")
 

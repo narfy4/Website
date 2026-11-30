@@ -684,9 +684,6 @@ def searchStars():
 
 @app.route('/star-images/<path:filename>')
 def starImage(filename):
-
-    from pathlib import Path
-
     project_directory = Path(app.root_path).parent
     reference_directory = project_directory / 'datasets' / 'star_images'
     upload_directory = project_directory / 'datasets' / 'uploaded_star_images'
@@ -694,10 +691,14 @@ def starImage(filename):
     if filename.startswith('uploaded_star_images/'):
         return send_from_directory(
             upload_directory,
-            filename.removeprefix('uploaded_star_images/')
+            Path(filename).name
         )
 
-    return send_from_directory(reference_directory, filename)
+    # Handles both old database paths and filenames.
+    return send_from_directory(
+        reference_directory,
+        Path(filename).name
+    )
 
 @app.route('/uploaded-star-images/<path:filename>')
 @login_required
@@ -717,7 +718,12 @@ def starDetailPage(star_id):
         if star is None:
             return 'Star not found', 404
 
-        image = session.query(stars_tables.image).filter_by(star_id=star_id).first()
+        image = (
+            session.query(stars_tables.image)
+            .filter_by(star_id=star_id)
+            .order_by(stars_tables.image.image_id.desc())
+            .first()
+)
 
         return render_template(
             'star-detail.html',
