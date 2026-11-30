@@ -421,6 +421,31 @@ function showIdentification(result) {
         `(fit error ${result.fit_error_px} px, ${result.model})`;
     container.appendChild(summary);
 
+    // Show comparison with previous successful uploads of this same star.
+    const comparison = result.reference_comparison;
+    const comparisonNote = document.createElement('p');
+    comparisonNote.className = 'col-12 small';
+
+    if (comparison && comparison.status === 'compared') {
+        comparisonNote.classList.add('text-muted');
+        comparisonNote.textContent =
+            `Compared against ${comparison.compared_images} previous successful upload(s) of this star. ` +
+            `Closest visual-profile similarity: ${comparison.best_similarity_percent}%. ` +
+            'This is supporting image evidence, not an identity probability.';
+    } else if (comparison && comparison.status === 'no_reference_images') {
+        comparisonNote.classList.add('text-muted');
+        comparisonNote.textContent =
+            'No previous successful uploads of this star are available for visual comparison yet.';
+    } else if (comparison) {
+        comparisonNote.classList.add('text-warning');
+        comparisonNote.textContent =
+            comparison.message || 'The star was identified, but visual reference comparison was unavailable.';
+    }
+
+    if (comparison) {
+        container.appendChild(comparisonNote);
+    }
+
     const wrapper = document.createElement('div');
     wrapper.className = 'col-12 table-responsive';
     const table = document.createElement('table');
