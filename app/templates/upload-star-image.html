@@ -134,13 +134,15 @@
                                 type="file"
                                 class="form-control-file mx-auto"
                                 id="starImage"
-                                accept="image/*"
+                                accept="image/*,.fits,.fit"
                                 required
                             >
                         </div>
 
                         <small class="form-text text-muted">
-                            Select an astronomical image from your device.
+                            Supported formats: PNG, JPG, JPEG, GIF, WebP, FIT, FITS.
+                            FITS files with valid WCS metadata can use their
+                            embedded celestial coordinates.
                         </small>
                     </div>
 
@@ -193,11 +195,11 @@
                             max="360"
                             step="any"
                             placeholder="Example: 101.287"
-                            required
                         >
 
                         <small class="form-text text-muted">
-                            The right ascension coordinate at the center of the image.
+                            Required for PNG/JPG/WebP. FITS files with WCS
+                            metadata obtain this value automatically.
                         </small>
                     </div>
 
@@ -212,11 +214,11 @@
                             max="90"
                             step="any"
                             placeholder="Example: -16.716"
-                            required
                         >
 
                         <small class="form-text text-muted">
-                            The declination coordinate at the center of the image.
+                            Required for PNG/JPG/WebP. FITS files with WCS
+                            metadata obtain this value automatically.
                         </small>
                     </div>
 
@@ -233,9 +235,8 @@
                         >
 
                         <small class="form-text text-muted">
-                            Approximate angular width of the image. Star identification
-                            needs a wide-field night-sky photo (about 10-90 degrees) and
-                            a rough center; rotation is worked out automatically.
+                            Required for PNG/JPG/WebP. FITS files with WCS
+                            metadata calculate their own field of view.
                         </small>
                     </div>
 

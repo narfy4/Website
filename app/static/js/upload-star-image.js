@@ -24,9 +24,13 @@ imageInput.addEventListener('change', function () {
         return;
     }
 
-    // Validate image type
-    if (!file.type.startsWith('image/')) {
-        alert('Please select a valid image file.');
+    // Determine whether the selected file is FITS.
+    const extension = file.name.split('.').pop().toLowerCase();
+    const isFits = ['fits', 'fit'].includes(extension);
+
+    // Validate image type.
+    if (!isFits && !file.type.startsWith('image/')) {
+        alert('Please select a valid image or FITS file.');
         this.value = '';
         preview.src = '';
         previewContainer.style.display = 'none';
@@ -34,11 +38,11 @@ imageInput.addEventListener('change', function () {
         return;
     }
 
-    // Limit image size to 10 MB
+    // Limit image size to 10 MB.
     const maxFileSize = 10 * 1024 * 1024;
 
     if (file.size > maxFileSize) {
-        alert('Image files must be 10 MB or smaller.');
+        alert('Files must be 10 MB or smaller.');
         this.value = '';
         preview.src = '';
         previewContainer.style.display = 'none';
@@ -46,9 +50,15 @@ imageInput.addEventListener('change', function () {
         return;
     }
 
-    // Create the preview
-    previewUrl = URL.createObjectURL(file);
-    preview.src = previewUrl;
+    // FITS files cannot be displayed by the browser as ordinary images.
+    if (isFits) {
+        preview.src = '';
+        preview.style.display = 'none';
+    } else {
+        previewUrl = URL.createObjectURL(file);
+        preview.src = previewUrl;
+        preview.style.display = 'block';
+    }
 
     document.getElementById('imageFileName').textContent = file.name;
     document.getElementById('imageFileSize').textContent =
@@ -154,9 +164,15 @@ imageDropZone.addEventListener('drop', function (event) {
 
     const files = event.dataTransfer.files;
 
-    if (files.length > 0 && files[0].type.startsWith('image/')) {
-        imageInput.files = files;
-        imageInput.dispatchEvent(new Event('change'));
+    if (files.length > 0) {
+        const file = files[0];
+        const extension = file.name.split('.').pop().toLowerCase();
+        const isFits = ['fits', 'fit'].includes(extension);
+
+        if (isFits || file.type.startsWith('image/')) {
+            imageInput.files = files;
+            imageInput.dispatchEvent(new Event('change'));
+        }
     }
 });
 

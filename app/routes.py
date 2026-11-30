@@ -512,8 +512,12 @@ def uploadStarImage():
         return jsonify({'error': 'Please select an image.'}), 400
 
     # Validate the file extension
-    allowed_extensions = {'.png', '.jpg', '.jpeg', '.gif', '.webp'}
+    allowed_extensions = {
+        '.png', '.jpg', '.jpeg', '.gif', '.webp',
+        '.fits', '.fit'
+    }
     extension = Path(uploaded_file.filename).suffix.lower()
+    is_fits = extension in {'.fits', '.fit'}
 
     if extension not in allowed_extensions:
         return jsonify({'error': 'Unsupported image format.'}), 400
@@ -524,15 +528,32 @@ def uploadStarImage():
     uploaded_file.seek(0)
 
     if file_size == 0 or file_size > 10 * 1024 * 1024:
-        return jsonify({'error': 'Image must be between 1 byte and 10 MB.'}), 400
+        return jsonify({'error': 'Image must smaller than 10 MB.'}), 400
 
-    # Verify that the uploaded file is a valid image
+    # Verify FITS files with Astropy and ordinary images with Pillow.
     try:
-        image = Image.open(uploaded_file)
-        image.verify()
+        if is_fits:
+            from astropy.io import fits
+
+            with fits.open(uploaded_file, memmap=False) as hdul:
+                valid_image = any(
+                    hdu.data is not None and hdu.data.ndim == 2
+                    for hdu in hdul
+                )
+
+                if not valid_image:
+                    raise ValueError("No two-dimensional image found.")
+
+        else:
+            image = Image.open(uploaded_file)
+            image.verify()
+
         uploaded_file.seek(0)
+
     except Exception:
-        return jsonify({'error': 'The uploaded file is not a valid image.'}), 400
+        return jsonify({
+            'error': 'The uploaded file is not a valid supported image.'
+        }), 400
 
     # Validate the selected star
     try:
@@ -554,8 +575,9 @@ def uploadStarImage():
             'error': 'Image metadata must contain valid numbers.'
         }), 400
 
-    # All three values are required for identification.
-    if any(value is None for value in (
+    # Ordinary images require manually supplied coordinates and FOV.
+    # FITS images can obtain these values from their WCS headers.
+    if not is_fits and any(value is None for value in (
         center_ra,
         center_dec,
         field_of_view
