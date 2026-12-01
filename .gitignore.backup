@@ -1,0 +1,54 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyd
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Flask
+instance/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Generated files
+*.log
+
+# Uploaded astronomy images
+app/static/uploads/
+
+# Datasets and model files
+datasets/
+*.fits
+*.fit
+*.h5
+*.pt
+*.pth
+*.onnx
+
+# Demo mode SQLite databases
+demo_data/
+
+# Claude session output (preview images, not part of the project)
+Claude outputs/
+
+# Temporary files from building the demo databases / downloading datasets
+*.building
+*.part
+
+# ML outputs that can be regenerated (synthetic images, detections,
+# evaluation reports) live under datasets/, which is already ignored above.
+# Trained model weights are ignored above too (*.pt, *.pth, *.h5, *.onnx).

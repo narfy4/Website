@@ -27,13 +27,25 @@ Thumbs.db
 # Generated files
 *.log
 
-# Uploaded astronomy images
+# Uploaded astronomy images stored in the Flask static upload directory
 app/static/uploads/
 
-# Datasets and model files
-datasets/
-*.fits
-*.fit
+# Dataset policy:
+# Keep only the astronomy reference and user-uploaded FITS/PNG assets in Git.
+# The original CSV imports and generated detections are intentionally excluded.
+datasets/*
+!datasets/star_images/
+!datasets/star_images/**
+!datasets/uploaded_star_images/
+!datasets/uploaded_star_images/**
+
+# Re-include FITS files inside the two required image directories.
+!datasets/star_images/**/*.fits
+!datasets/star_images/**/*.fit
+!datasets/uploaded_star_images/**/*.fits
+!datasets/uploaded_star_images/**/*.fit
+
+# Model weights are not currently required by the source-based identification pipeline.
 *.h5
 *.pt
 *.pth
@@ -42,13 +54,9 @@ datasets/
 # Demo mode SQLite databases
 demo_data/
 
-# Claude session output (preview images, not part of the project)
+# Claude session output
 Claude outputs/
 
-# Temporary files from building the demo databases / downloading datasets
+# Temporary files from database building/downloading
 *.building
 *.part
-
-# ML outputs that can be regenerated (synthetic images, detections,
-# evaluation reports) live under datasets/, which is already ignored above.
-# Trained model weights are ignored above too (*.pt, *.pth, *.h5, *.onnx).
