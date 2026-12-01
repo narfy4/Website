@@ -13,3 +13,4 @@ SQLAlchemy==2.1.8
 WTForms==3.3.2
 numpy>=1.26
 Pillow>=10.0
+pyvo>=1.6

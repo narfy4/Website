@@ -12,48 +12,52 @@
 {% endblock %}
 
 {% block content%}
-    <div class="col-md-6">
-        <div id="banner_slider" class="carousel slide" data-ride="carousel">
-            <div class="carousel-inner">
+    <div class="row">
+        <div class="col-md-6">
+            <div id="banner_slider" class="carousel slide" data-ride="carousel">
+                <div class="carousel-inner">
 
-                <div class="carousel-item active">
-                    <div class="banner_taital_main">
-                        <div class="thumbnail">
-                            <a href ="{{ url_for('f1Page') }}">
-                                <img src="{{ url_for('static', filename='images/f1_logo.jpg') }}" alt="F1 Logo" width="354" height="250">
-                            </a>
-                            <div class="caption">
-                                <h3 class="caption-heading">F1 Database</h3>
+                    <div class="carousel-item active">
+                        <div class="banner_taital_main">
+                            <div class="thumbnail">
+                                <a href ="{{ url_for('f1Page') }}">
+                                    <img src="{{ url_for('static', filename='images/f1_logo.jpg') }}" alt="F1 Logo" width="354" height="250">
+                                </a>
+                                <div class="caption">
+                                    <h3 class="caption-heading">F1 Database</h3>
+                                </div>
                             </div>
                         </div>
                     </div>
-                </div>
 
-                <div class="carousel-item ">
-                    <div class="banner_taital_main">
-                        <div class="thumbnail">
-                            <a href ="{{ url_for('starsPage') }}">
-                                <img src="{{ url_for('static', filename='images/stars_logo.jpg') }}" alt="F1 Logo" width="250" height="250">
-                            </a>
-                            <div class="caption">
-                                <h3 class="caption-heading">Stars Database</h3>
+                    <div class="carousel-item ">
+                        <div class="banner_taital_main">
+                            <div class="thumbnail">
+                                <a href ="{{ url_for('starsPage') }}">
+                                    <img src="{{ url_for('static', filename='images/stars_logo.jpg') }}" alt="F1 Logo" width="250" height="250">
+                                </a>
+                                <div class="caption">
+                                    <h3 class="caption-heading">Stars Database</h3>
+                                </div>
                             </div>
                         </div>
                     </div>
+                                
                 </div>
-                            
+                <a class="carousel-control-prev" href="#banner_slider" role="button" data-slide="prev">
+                    <i class="fa fa-angle-left"></i>
+                </a>
+                <a class="carousel-control-next" href="#banner_slider" role="button" data-slide="next">
+                    <i class="fa fa-angle-right"></i>
+                </a>
             </div>
-            <a class="carousel-control-prev" href="#banner_slider" role="button" data-slide="prev">
-                <i class="fa fa-angle-left"></i>
-            </a>
-            <a class="carousel-control-next" href="#banner_slider" role="button" data-slide="next">
-                <i class="fa fa-angle-right"></i>
-            </a>
+        </div>
+        <div class="col-md-6 col-sm-6">
+            <p>Hello!<br>My name is Chasen Ryan Taylor and I am currently building this website as part of my CS4413 Web Technologies course for 
+                UT San Antonio! Please read this page to learn a little more about me! </p>
         </div>
     </div>
+    
 
-    <div class="container col-md-6 col-sm-6">
-        <p>Hello!<br>My name is Chasen Ryan Taylor and I am currently building this website as part of my CS4413 Web Technologies course for 
-            UT San Antonio! Please read this page to learn a little more about me! </p>
-    </div>
+    
 {% endblock %}
