@@ -275,15 +275,19 @@
                                         {% for column in all_columns %}
                                             <td>
 
-                                                {% if selected_table == 'star'
-                                                      and column == 'name'
-                                                      and record.name %}
+                                                {% set display_record = display_records[loop.index0] %}
 
-                                                    <a href="{{ url_for(
-                                                        'starDetailPage',
-                                                        star_id=record.star_id
-                                                    ) }}">
-                                                        {{ record.name }}
+                                                {% if column in display_record['_column_urls'] %}
+
+                                                    <a href="{{ display_record['_column_urls'][column] }}">
+                                                        {{ record|attr(column) }}
+                                                    </a>
+
+                                                {% elif column == display_record['_label_column']
+                                                    and display_record['_detail_url'] %}
+
+                                                    <a href="{{ display_record['_detail_url'] }}">
+                                                        {{ record|attr(column) }}
                                                     </a>
 
                                                 {% else %}
@@ -316,25 +320,16 @@
                                         {% for column in display_columns %}
                                             <td>
 
-                                                {% if selected_table == 'star'
-                                                      and column == 'name'
-                                                      and record.name %}
+                                                {% if column in record['_column_urls'] %}
 
-                                                    <a href="{{ url_for(
-                                                        'starDetailPage',
-                                                        star_id=record.star_id
-                                                    ) }}">
-                                                        {{ record.name }}
+                                                    <a href="{{ record['_column_urls'][column] }}">
+                                                        {{ record[column] }}
                                                     </a>
 
-                                                {% elif selected_table == 'planet'
-                                                      and column == 'star_id'
-                                                      and record.related_star_id %}
+                                                {% elif column == record['_label_column']
+                                                    and record['_detail_url'] %}
 
-                                                    <a href="{{ url_for(
-                                                        'starDetailPage',
-                                                        star_id=record.related_star_id
-                                                    ) }}">
+                                                    <a href="{{ record['_detail_url'] }}">
                                                         {{ record[column] }}
                                                     </a>
 

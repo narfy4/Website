@@ -1,6 +1,7 @@
 from sqlalchemy import select, func, String, cast
 from sqlalchemy.orm import Session
 
+from app.astronomy_details import get_detail_url, get_record_label
 from app.databases import stars_engine, stars_tables
 
 
@@ -182,6 +183,81 @@ def get_stars_display_records(table_name, records):
                 column.name: getattr(record, column.name)
                 for column in record.__table__.columns
             }
+
+            # URL for this record's own detail page.
+            row['_detail_url'] = get_detail_url(
+                table_name,
+                record
+            )
+
+            # Identify the column that should link to this record.
+            label_fields = (
+                'name',
+                'designation',
+                'planet_letter',
+                'abbreviation',
+                'class_code',
+                'model_name',
+                'file_path',
+                'observation_date'
+            )
+
+            row['_label_column'] = next(
+                (
+                    field for field in label_fields
+                    if getattr(record, field, None) is not None
+                    and str(getattr(record, field)).strip()
+                ),
+                list(record.__table__.primary_key.columns)[0].name
+            )
+
+            # Store links for foreign-key columns.
+            row['_column_urls'] = {}
+
+            for column in record.__table__.columns:
+
+                if not column.foreign_keys:
+                    continue
+
+                value = getattr(record, column.name)
+
+                if value is None:
+                    continue
+
+                foreign_key = next(iter(column.foreign_keys))
+                target_table = foreign_key.column.table.name
+                target_column = foreign_key.column.name
+
+                target_model = getattr(
+                    stars_tables,
+                    target_table,
+                    None
+                )
+
+                if target_model is None:
+                    continue
+
+                target_record = (
+                    session.query(target_model)
+                    .filter(
+                        getattr(target_model, target_column) == value
+                    )
+                    .first()
+                )
+
+                if target_record is None:
+                    continue
+
+                target_url = get_detail_url(
+                    target_table,
+                    target_record
+                )
+
+                if target_url:
+                    row['_column_urls'][column.name] = target_url
+
+                    # Use the readable record name instead of its ID.
+                    row[column.name] = get_record_label(target_record)
 
             if table_name == 'star':
 
